@@ -122,7 +122,7 @@ flowchart LR
 | Sem preload / overlap / volume | Latência e UX fraca | — | Resolvido (módulo + UI) |
 | Erro só no console | Usuário sem feedback | — | Resolvido (toast) |
 | Preferência no reset | Mute perdido | — | Resolvido (prefs separadas) |
-| Formato WAV × 75 (~7.5 MB) | Repo/deploy mais pesado | Ainda só WAV | Pendente (`audio:mp3`) |
+| Formato WAV × 75 (~7.5 MB) | Repo/deploy mais pesado | Convertido para MP3 (~1.2 MB) | Resolvido |
 | Pasta `audio/` duplicada na raiz | Confusão | Pode ainda existir | Limpar manualmente |
 
 ### 3.3 Recomendações
