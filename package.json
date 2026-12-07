@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "check:audio": "node scripts/check-audio.mjs",
+    "audio:mp3": "node scripts/convert-audio-to-mp3.mjs",
+    "audio:mp3:replace": "node scripts/convert-audio-to-mp3.mjs --remove-wav"
   },
   "dependencies": {
     "next": "16.1.1",

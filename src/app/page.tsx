@@ -1,228 +1,197 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { BingoState, saveState, loadState, saveCurrentAsPrevious, loadPreviousState } from "@/lib/state";
-import { getInitialNumbers, BINGO_COLUMNS } from "@/lib/config";
-
+import { AppShellSkeleton } from "@/components/AppShellSkeleton";
+import { AudioToast } from "@/components/AudioToast";
+import { BingoBoard } from "@/components/BingoBoard";
+import { ConfirmModal } from "@/components/ConfirmModal";
+import { Controls } from "@/components/Controls";
+import { DrawnList } from "@/components/DrawnList";
+import { GameEndBanner } from "@/components/GameEndBanner";
+import { LastNumber } from "@/components/LastNumber";
+import { Stats } from "@/components/Stats";
+import { useBingoGame } from "@/hooks/useBingoGame";
 
 export default function Home() {
-    const [gameState, setGameState] = useState<BingoState>({
-        drawnNumbers: [],
-        remainingNumbers: getInitialNumbers(),
-        soundEnabled: true,
-    });
-    const [lastDrawnNumber, setLastDrawnNumber] = useState<number | null>(null);
-    const [audioToPlay, setAudioToPlay] = useState<string | null>(null);
-    const [isClient, setIsClient] = useState(false); // New state to track if client-side
+  const {
+    gameState,
+    prefs,
+    lastDrawnNumber,
+    isHydrated,
+    canLoadPrevious,
+    confirmAction,
+    audioError,
+    audioStatus,
+    listMode,
+    drawnSet,
+    stats,
+    isGameOver,
+    setListMode,
+    dismissAudioError,
+    dismissAudioStatus,
+    drawNumber,
+    replayAudio,
+    toggleSound,
+    setVolume,
+    toggleTtsFallback,
+    requestReset,
+    requestLoadPrevious,
+    cancelConfirm,
+    confirmCurrentAction,
+  } = useBingoGame();
 
-    useEffect(() => {
-        setIsClient(true); // Mark as client-side once mounted
-        const loadedState = loadState();
-        setGameState(loadedState);
-        setLastDrawnNumber(loadedState.drawnNumbers.length > 0 ? loadedState.drawnNumbers[loadedState.drawnNumbers.length - 1] : null);
-    }, []);
+  if (!isHydrated) {
+    return <AppShellSkeleton />;
+  }
 
-    useEffect(() => {
-        if (isClient) { // Only save state if on client-side
-            saveState(gameState);
-        }
-    }, [gameState, isClient]);
+  const drawDisabledReason = isGameOver
+    ? "Não há mais números para sortear. Use Resetar para começar de novo."
+    : undefined;
 
-    useEffect(() => {
-        if (audioToPlay && gameState.soundEnabled) {
-            const audio = new Audio(audioToPlay);
-            audio.play().catch(e => console.error("Error playing audio:", e));
-            setAudioToPlay(null); // Clear audio after playing
-        }
-    }, [audioToPlay, gameState.soundEnabled]);
+  const controlProps = {
+    remainingCount: gameState.remainingNumbers.length,
+    soundEnabled: prefs.soundEnabled,
+    volume: prefs.volume,
+    ttsFallback: prefs.ttsFallback,
+    canReplay: lastDrawnNumber !== null,
+    canLoadPrevious,
+    drawDisabledReason,
+    onDraw: drawNumber,
+    onReplay: replayAudio,
+    onReset: requestReset,
+    onLoadPrevious: requestLoadPrevious,
+    onToggleSound: toggleSound,
+    onVolumeChange: setVolume,
+    onToggleTts: toggleTtsFallback,
+  };
 
-    const drawNumber = useCallback(() => {
-        if (gameState.remainingNumbers.length > 0) {
-            const randomIndex = Math.floor(Math.random() * gameState.remainingNumbers.length);
-            const drawnNumber = gameState.remainingNumbers[randomIndex];
+  return (
+    <div className="bingo-shell text-[var(--ink)]">
+      <a
+        href="#bingo-board"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--call)] focus:px-3 focus:py-2 focus:text-[var(--call-ink)]"
+      >
+        Ir para a grade
+      </a>
 
-            const newDrawnNumbers = [...gameState.drawnNumbers, drawnNumber];
-            const newRemainingNumbers = gameState.remainingNumbers.filter(n => n !== drawnNumber);
+      <div className="relative mx-auto flex min-h-screen max-w-7xl flex-col lg:flex-row lg:gap-8 lg:p-8">
+        <aside
+          id="bingo-controls"
+          className="bingo-panel z-10 flex flex-col gap-5 rounded-none border-x-0 border-t-0 p-5 lg:w-[22rem] lg:shrink-0 lg:rounded-2xl lg:border"
+        >
+          <header className="text-center lg:text-left">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--ink-soft)]">
+              Sorteador local
+            </p>
+            <h1 className="font-display text-6xl leading-none tracking-[0.12em] text-[var(--ink)]">
+              Bingo
+            </h1>
+          </header>
 
-            setGameState(prev => ({
-                ...prev,
-                drawnNumbers: newDrawnNumbers,
-                remainingNumbers: newRemainingNumbers,
-            }));
-            setLastDrawnNumber(drawnNumber);
-            setAudioToPlay(`/audio/${drawnNumber}.wav`);
-        }
-    }, [gameState]);
+          <div className="hidden lg:block">
+            <LastNumber value={lastDrawnNumber} />
+          </div>
 
-    const resetGame = useCallback(() => {
-        if (confirm("Are you sure you want to reset the game? This will save the current game as previous.")) {
-            saveCurrentAsPrevious(gameState);
-            setGameState({
-                drawnNumbers: [],
-                remainingNumbers: getInitialNumbers(),
-                soundEnabled: true,
-            });
-            setLastDrawnNumber(null);
-            setAudioToPlay(null);
-        }
-    }, [gameState]);
+          <GameEndBanner visible={isGameOver} onReset={requestReset} />
 
-    const loadPreviousGame = useCallback(() => {
-        if (confirm("Are you sure you want to load the previous game?")) {
-            const previousState = loadPreviousState();
-            setGameState(previousState);
-            setLastDrawnNumber(previousState.drawnNumbers.length > 0 ? previousState.drawnNumbers[previousState.drawnNumbers.length - 1] : null);
-            setAudioToPlay(null);
-        }
-    }, []);
+          <div className="hidden lg:block">
+            <Controls {...controlProps} />
+          </div>
 
-    const toggleSound = useCallback(() => {
-        setGameState(prev => ({
-            ...prev,
-            soundEnabled: !prev.soundEnabled,
-        }));
-    }, []);
+          <div className="flex items-end justify-between gap-3 border-y border-[var(--line)] py-3 lg:hidden">
+            <div>
+              <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[var(--ink-soft)]">
+                Restantes
+              </p>
+              <p className="font-display text-3xl leading-none tracking-wide">
+                {gameState.remainingNumbers.length}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={requestLoadPrevious}
+                disabled={!canLoadPrevious}
+                className="bingo-btn bingo-btn-ghost px-3 py-2 text-sm"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                onClick={requestReset}
+                className="bingo-btn bingo-btn-danger px-3 py-2 text-sm"
+              >
+                Resetar
+              </button>
+            </div>
+          </div>
 
-    const replayAudio = useCallback(() => {
-        if (lastDrawnNumber !== null) {
-            setAudioToPlay(`/audio/${lastDrawnNumber}.wav`);
-        }
-    }, [lastDrawnNumber]);
+          <Stats stats={stats} />
 
-    // Calculate statistics for the sidebar
-    const stats = Object.fromEntries(
-        Object.keys(BINGO_COLUMNS).map(label => [label, 0])
-    );
-    gameState.drawnNumbers.forEach(number => {
-        for (const label in BINGO_COLUMNS) {
-            const [start, end] = BINGO_COLUMNS[label];
-            if (number >= start && number <= end) {
-                stats[label]++;
-                break;
-            }
-        }
-    });
+          <p className="mt-auto hidden text-xs text-[var(--ink-soft)] lg:block">
+            Atalhos: Espaço ou Enter sorteia · R repete o áudio
+          </p>
+        </aside>
 
-    return (
-        <div className="flex flex-col lg:flex-row min-h-screen bg-gray-900 text-white font-sans">
-            {/* Sidebar / Controls */}
-            <aside className="lg:w-1/4 p-4 bg-gray-800 shadow-lg flex flex-col space-y-4">
-                <h1 className="text-3xl font-bold text-center mb-4">Bingo Online 🎰</h1>
+        <main className="flex flex-1 flex-col px-4 pb-32 pt-4 lg:px-0 lg:pb-0 lg:pt-1">
+          <div id="bingo-board" className="w-full scroll-mt-4">
+            <BingoBoard drawnSet={drawnSet} lastDrawnNumber={lastDrawnNumber} />
+          </div>
+          <DrawnList
+            numbers={gameState.drawnNumbers}
+            mode={listMode}
+            onModeChange={setListMode}
+          />
+        </main>
+      </div>
 
-                {/* Last Number Display */}
-                <div className="last-number-container-custom">
-                    <h2 className="text-xl font-semibold">Último Número</h2>
-                    <p className="text-6xl font-bold">{lastDrawnNumber !== null ? lastDrawnNumber : '-'}</p>
-                </div>
-
-                <p className="text-lg">Números restantes: {gameState.remainingNumbers.length}</p>
-
-                <label className="flex items-center space-x-2 cursor-pointer">
-                    <input
-                        type="checkbox"
-                        className="form-checkbox h-5 w-5 text-blue-600 rounded"
-                        checked={gameState.soundEnabled}
-                        onChange={toggleSound}
-                    />
-                    <span className="label-text text-lg">Habilitar som</span>
-                </label>
-
-                <div className="grid grid-cols-2 gap-2">
-                    <button
-                        onClick={drawNumber}
-                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg text-xl transition-colors disabled:opacity-50"
-                        disabled={gameState.remainingNumbers.length === 0}
-                    >
-                        Sortear
-                    </button>
-                    <button
-                        onClick={replayAudio}
-                        className="w-full bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-4 rounded-lg text-xl transition-colors disabled:opacity-50"
-                        disabled={lastDrawnNumber === null}
-                    >
-                        Repetir
-                    </button>
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                    <button
-                        onClick={resetGame}
-                        className="w-full bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors"
-                    >
-                        Resetar
-                    </button>
-                    <button
-                        onClick={loadPreviousGame}
-                        className="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg text-lg transition-colors"
-                    >
-                        Carregar Anterior
-                    </button>
-                </div>
-
-                {/* Statistics Section */}
-                <div className="mt-6 pt-4 border-t border-gray-700">
-                    <h3 className="text-2xl font-semibold mb-3 text-center">Estatísticas</h3>
-                    <div className="grid grid-cols-5 gap-2 text-center">
-                        {Object.entries(stats).map(([label, count]) => (
-                            <div key={label} className="bg-gray-700 p-2 rounded-md">
-                                <p className="font-bold text-lg">{label}</p>
-                                <p className="text-xl">{count}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </aside>
-
-            {/* Main Content / Bingo Grid */}
-            <main className="flex-1 p-4 flex flex-col items-center">
-                <h2 className="text-3xl font-bold mb-6">Tabela de Números</h2>
-                <div className="w-full max-w-5xl">
-                    {Object.entries(BINGO_COLUMNS).map(([label, [start, end]]) => (
-                        <div key={label} className="flex items-center mb-2">
-                            <div className="bingo-label-custom bg-gray-700 rounded-full mr-2 shadow-md">
-                                {label}
-                            </div>
-                            <div className="flex flex-wrap flex-1 gap-1">
-                                {Array.from({ length: end - start + 1 }, (_, i) => start + i).map(number => {
-                                    const isDrawn = gameState.drawnNumbers.includes(number);
-                                    const isLast = number === lastDrawnNumber;
-
-                                    return (
-                                        <div
-                                            key={number}
-                                            className={`
-                                                w-12 h-12 flex items-center justify-center rounded-full text-lg font-bold shadow-md
-                                                ${isDrawn ? 'bg-yellow-500 text-black' : 'bg-gray-700 text-white'}
-                                                ${isLast ? 'ring-4 ring-yellow-300 ring-offset-2 ring-offset-gray-900' : ''}
-                                            `}
-                                        >
-                                            {number}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    ))}
-                </div>
-
-                {/* Drawn Numbers Display */}
-                {gameState.drawnNumbers.length > 0 && (
-                    <div className="mt-8 pt-6 border-t border-gray-700 w-full max-w-5xl">
-                        <h2 className="text-3xl font-bold mb-4 text-center">Números Sorteados</h2>
-                        <div className="flex flex-wrap justify-center gap-2">
-                            {gameState.drawnNumbers.sort((a, b) => a - b).map(number => (
-                                <div
-                                    key={`drawn-${number}`}
-                                    className="w-12 h-12 flex items-center justify-center rounded-full text-lg font-bold bg-yellow-500 text-black shadow-md"
-                                >
-                                    {number}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
-            </main>
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--felt-deep)_92%,transparent)] p-3 backdrop-blur-md lg:hidden">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-[var(--ink-soft)]">
+              Última chamada
+            </p>
+            <p className="truncate font-display text-3xl leading-none tracking-wide text-[var(--call)]">
+              {lastDrawnNumber ?? "—"}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.soundEnabled}
+            onClick={toggleSound}
+            className="bingo-btn bingo-btn-secondary px-3 py-2 text-sm"
+          >
+            Som {prefs.soundEnabled ? "ligado" : "mudo"}
+          </button>
         </div>
-    );
-}
+        <Controls compact {...controlProps} />
+      </div>
 
+      <ConfirmModal
+        open={confirmAction === "reset"}
+        title="Resetar jogo?"
+        description="O jogo atual será salvo como anterior e a grade voltará ao início. Preferências de som e volume são mantidas."
+        confirmLabel="Resetar"
+        danger
+        onConfirm={confirmCurrentAction}
+        onCancel={cancelConfirm}
+      />
+
+      <ConfirmModal
+        open={confirmAction === "loadPrevious"}
+        title="Carregar jogo anterior?"
+        description="O estado atual será substituído pelo último jogo salvo antes de um reset."
+        confirmLabel="Carregar"
+        onConfirm={confirmCurrentAction}
+        onCancel={cancelConfirm}
+      />
+
+      <AudioToast message={audioError} onDismiss={dismissAudioError} />
+      <AudioToast
+        message={audioError ? null : audioStatus}
+        tone="info"
+        onDismiss={dismissAudioStatus}
+      />
+    </div>
+  );
+}

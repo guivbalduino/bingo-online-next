@@ -11,13 +11,13 @@
 
 O projeto é um **sorteador de bingo clássico (1–75, colunas B-I-N-G-O)** 100% no cliente, migrado de um app Streamlit. Usa Next.js 16, React 19, Tailwind 4 e React Compiler. Persiste estado em `localStorage` e anuncia números via arquivos WAV em `/audio/{n}.wav`.
 
-É um **MVP funcional em estrutura**, ainda em estágio pré-produção: áudios ausentes no repositório, UI monolítica, metadata de template, hidratação com flash, bugs leves de estado e ausência de testes/CI/documentação de produto.
+É um **MVP funcional em estrutura**, ainda em estágio pré-produção: áudios presentes no repo, UI monolítica, metadata de template, hidratação com flash, bugs leves de estado e ausência de testes/CI/documentação de produto.
 
 | Área | Estado atual | Prioridade de evolução |
 |------|--------------|------------------------|
-| Áudio | API nativa; assets ausentes; sem preload/volume | Crítica |
-| Interface / UX | Funcional, legado Streamlit, confirmações nativas | Alta |
-| Acessibilidade | Lacunas de idioma, live regions, foco | Alta |
+| Áudio | API nativa; 75 WAV em `public/audio/`; sem preload/volume | Alta |
+| Interface / UX | Componentizada; modal PT; sticky mobile; tokens | Média (polimento) |
+| Acessibilidade | `pt-BR`, `aria-live`, skip link, teclado base | Média |
 | Stack / arquitetura | Enxuta e moderna; monólito em `page.tsx` | Média |
 | Desempenho | Adequado à escala (75 células); riscos futuros de áudio | Média |
 | Qualidade (testes/CI/docs) | Ausente | Alta |
@@ -34,7 +34,7 @@ O projeto é um **sorteador de bingo clássico (1–75, colunas B-I-N-G-O)** 100
 | Sorteio aleatório sem repetição | Implementado |
 | Grade B–I–N–G–O (1–75) | Implementada |
 | Destaque do último número | Implementado |
-| Som por número (WAV) | Código pronto; **assets não estão no repo** |
+| Som por número (WAV) | Código + **assets em `public/audio/1.wav`…`75.wav`** |
 | Mute (`soundEnabled`) + Repetir | Implementados |
 | Persistência entre reloads | `localStorage` (`bingoGameState`) |
 | Snapshot “jogo anterior” | Chave `bingoPreviousGameState` |
@@ -61,13 +61,19 @@ O projeto é um **sorteador de bingo clássico (1–75, colunas B-I-N-G-O)** 100
 ```
 src/
   app/
-    layout.tsx      # shell, metadata, fontes
-    page.tsx        # UI + lógica + áudio (monólito ~227 linhas)
-    globals.css     # Tailwind + estilos Streamlit
+    layout.tsx      # shell, metadata pt-BR, fontes
+    page.tsx        # composição da UI
+    globals.css     # tokens --bingo-* + microinterações
+  components/       # Board, Controls, Modal, Banner, etc.
+  hooks/
+    useBingoGame.ts # orquestração React + áudio + teclado
   lib/
+    bingo.ts        # regras puras
     config.ts       # 1–75, BINGO_COLUMNS
-    state.ts        # BingoState + localStorage
-public/             # só SVGs de template; sem public/audio/
+    state.ts        # BingoState + localStorage + hasPreviousGame
+public/
+    audio/          # 1.wav … 75.wav (anúncios por número)
+    *.svg           # SVGs de template create-next-app (ainda presentes)
 ```
 
 ### 2.4 Fluxo do jogo (local)
@@ -85,15 +91,15 @@ flowchart LR
 
 ### 2.5 Dívida técnica visível
 
-1. **Áudio quebrado em clone limpo** — código espera `public/audio/1.wav` … `75.wav`; pasta inexistente.
-2. **Mutação de estado no render** — `gameState.drawnNumbers.sort(...)` altera o array do estado.
-3. **Flash de hidratação** — estado inicial “zerado” até o `useEffect` carregar o `localStorage`.
-4. **Reset força `soundEnabled: true`** — ignora preferência do usuário.
-5. **Metadata e README de template** — `title: "Create Next App"`, README create-next-app.
-6. **`lang="en"`** com UI em português.
-7. **Fonte Geist carregada e ignorada** — `body { font-family: Arial }`.
-8. **`confirm()` em inglês** misturado com UI em PT.
-9. **`JSON.parse` sem validação** — estado corrompido pode quebrar o app.
+1. **Áudio ainda sem robustez plena** — feedback de falha e anti-overlap básicos existem; faltam preload, volume e compressão MP3. Cópia duplicada em `audio/` na raiz (candidata a remoção).
+2. ~~**Mutação de estado no render**~~ **Resolvido**.
+3. ~~**Flash de hidratação**~~ **Resolvido** (skeleton).
+4. ~~**Reset força `soundEnabled: true`**~~ **Resolvido**.
+5. **README ainda de template** — metadata/`lang` já corrigidos.
+6. ~~**`lang="en"`**~~ **Resolvido** (`pt-BR`).
+7. ~~**Fonte Geist ignorada**~~ **Resolvido**.
+8. ~~**`confirm()` em inglês**~~ **Resolvido** (`ConfirmModal`).
+9. **Validação de schema ainda básica** — type guard presente; zod/migrações pendentes.
 10. **Página 100% client** — App Router pouco aproveitado (shell estático poderia ser RSC).
 
 ---
@@ -102,80 +108,66 @@ flowchart LR
 
 ### 3.1 Como funciona hoje
 
-1. `drawNumber` define `audioToPlay` como `/audio/{n}.wav`.
-2. Um `useEffect` cria `new Audio(url)`, chama `play()`, limpa o estado.
-3. `replayAudio` reutiliza o último número.
-4. `toggleSound` persiste `soundEnabled` no estado.
-
-Não há Howler, Web Audio API, TTS (`speechSynthesis`) nem sprite de áudio — só `HTMLAudioElement`.
+1. Módulo `src/lib/audio.ts` (`bingoAudio`) centraliza playback.
+2. Preferências em `src/lib/preferences.ts` (`soundEnabled`, `volume`, `ttsFallback`) — desacopladas do estado do jogo.
+3. No sorteio/repetir: `pause` da faixa atual → toca arquivo (`mp3` se existir, senão `wav`) → fallback TTS `pt-BR` se falhar.
+4. Preload dos 75 após o primeiro gesto (unlock de autoplay).
+5. Scripts: `npm run check:audio`, `npm run audio:mp3`.
 
 ### 3.2 Problemas
 
-| Problema | Impacto | Evidência |
-|----------|---------|-----------|
-| Assets ausentes no repositório | Som nunca funciona em deploy limpo | Sem `public/audio/` |
-| Sem preload / pool de instâncias | Latência a cada sorteio | `new Audio(url)` por toque |
-| Sobreposição de sons | Dois sorteios rápidos tocam juntos | Sem `pause()` na instância anterior |
-| Erro só no `console` | Usuário não sabe que o áudio falhou | `.catch(e => console.error(...))` |
-| Mute parcial | URL ainda é setada com som off | `drawNumber` sempre seta `audioToPlay` |
-| Sem volume | Só on/off | UI checkbox |
-| Reset reinicia som ligado | Preferência perdida | `resetGame` com `soundEnabled: true` |
-| Formato WAV × 75 arquivos | Bundle de assets pesado quando existirem | Convenção `/audio/{n}.wav` |
+| Problema | Impacto | Evidência | Status |
+|----------|---------|-----------|--------|
+| Assets ausentes | — | `public/audio/` | Resolvido |
+| Sem preload / overlap / volume | Latência e UX fraca | — | Resolvido (módulo + UI) |
+| Erro só no console | Usuário sem feedback | — | Resolvido (toast) |
+| Preferência no reset | Mute perdido | — | Resolvido (prefs separadas) |
+| Formato WAV × 75 (~7.5 MB) | Repo/deploy mais pesado | Ainda só WAV | Pendente (`audio:mp3`) |
+| Pasta `audio/` duplicada na raiz | Confusão | Pode ainda existir | Limpar manualmente |
 
 ### 3.3 Recomendações
 
-#### P0 — Desbloquear som
+#### P0 / P1 — Em grande parte feitos
 
-1. **Incluir ou gerar os 75 áudios** em `public/audio/` (ou documentar script de geração e `.gitignore` se assets forem grandes demais para o git — nesse caso, script + CI artifact / CDN).
-2. **Feedback visual de falha** — toast/banner se `play()` rejeitar ou se o arquivo 404.
-3. **Checklist de assets** — script que verifica existência de `1.wav`…`75.wav` (ou lista canônica).
+1. ~~Assets~~ **Feito**
+2. ~~Feedback de falha~~ **Feito**
+3. ~~Checklist~~ **Feito** (`check:audio`)
+4. ~~Módulo de áudio + preload + anti-overlap~~ **Feito**
+5. ~~Volume persistido~~ **Feito**
+6. ~~Mute no reset~~ **Feito**
+7. ~~Não tocar com som off~~ **Feito**
+8. ~~Fallback TTS~~ **Feito** (opt-in na UI)
 
-#### P1 — Experiência de áudio sólida
+#### P2 — Ainda aberto
 
-4. **Módulo `src/lib/audio.ts`** (ou hook `useBingoAudio`):
-   - Manter referência à instância atual e `pause()` antes de tocar a próxima.
-   - Preload sob demanda (ex.: pré-carregar o próximo número possível é difícil; melhor: preload dos 75 em idle / após primeiro gesto do usuário).
-   - Desbloqueio explícito de áudio no primeiro clique (“Ativar som”) para políticas de autoplay.
-5. **Volume** (0–100) persistido junto de `soundEnabled`.
-6. **Preservar `soundEnabled` no reset** — não forçar `true`.
-7. **Não setar `audioToPlay` se som desligado** — evita work inútil.
-
-#### P2 — Evolução de formato e qualidade
-
-8. **Migrar WAV → MP3 ou Opus** (menor tamanho, cache HTTP mais barato).
-9. **Audio sprite** (um arquivo + offsets) se a latência de muitos GETs for problema em redes lentas.
-10. **Fallback TTS** (`speechSynthesis`) quando o arquivo falhar — anúncio “B 12” / “I 23” em português, com voz configurável.
-11. **SFX opcionais** — clique no botão, fim de jogo, quase-bingo (se no futuro houver cartelas).
-12. **Preferência `prefers-reduced-motion` / “reduzir sons”** alinhada a acessibilidade.
-
-### 3.4 Decisão sugerida (padrão)
-
-Manter **arquivos por número** (simples de gravar/substituir voz) em **MP3**, com módulo centralizado de áudio, preload após o primeiro gesto do usuário, volume + mute persistentes, e fallback TTS. Sprite só se métricas de rede justificarem.
+9. **Migrar WAV → MP3** — com ffmpeg: `npm run audio:mp3` (ou `audio:mp3:replace`).
+10. Audio sprite só se rede justificar.
+11. SFX opcionais / reduzir sons (a11y) — depois.
 
 ---
 
 ## 4. Interface e UX
 
-### 4.1 Situação atual
+### 4.1 Situação atual (após refactor UI)
 
-- Uma rota (`/`), um componente cliente monolítico.
-- Layout sidebar (controles) + main (grade + lista sorteados).
-- Tema escuro (`bg-gray-900`) + amarelo `#ffbf00` herdado do Streamlit.
-- Mistura Tailwind utilitário + classes CSS custom (`.last-number-container-custom`, `.bingo-label-custom`).
-- Sem design system, sem pasta `components/`, sem `loading.tsx` / `error.tsx`.
+- Uma rota (`/`), composição de componentes em `src/components/` + hook `useBingoGame`.
+- Layout sidebar (controles) + main (grade + lista) + barra sticky no mobile.
+- Tema escuro com tokens CSS (`--bingo-*`) + amarelo `#ffbf00`.
+- Geist aplicado no `body`; metadata e `lang="pt-BR"` definidos.
+- Ainda sem `loading.tsx` / `error.tsx` de rota (skeleton client-side cobre o flash).
 
 ### 4.2 Problemas de UX
 
-| Problema | Detalhe |
-|----------|---------|
-| Flash no carregamento | Usuário vê jogo zerado antes do `localStorage` |
-| `confirm()` nativo | Feio, inconsistente no mobile, textos em inglês |
-| Fim de jogo silencioso | “Sortear” só desabilita; sem mensagem/celebração |
-| “Carregar Anterior” sem feedback | Se não há snapshot, carrega estado inicial sem avisar |
-| Controles longe da grade no mobile | Sidebar longa empurra a tabela para baixo |
-| Overflow possível | 15 bolas + label 64px; último número a 80px |
-| Identidade de produto fraca | Metadata template; título “Bingo Online” com emoji |
-| Diálogo / UI bilíngue | PT na interface, EN nos `confirm` |
+| Problema | Detalhe | Status |
+|----------|---------|--------|
+| Flash no carregamento | Skeleton até `loadState()` | Resolvido |
+| `confirm()` nativo | Modal acessível em PT | Resolvido |
+| Fim de jogo silencioso | Banner + motivo no botão | Resolvido |
+| “Carregar Anterior” sem feedback | Botão desabilitado + aviso | Resolvido |
+| Controles longe da grade no mobile | Sticky bar Sortear/último | Resolvido |
+| Overflow / células fixas | Células fluidas com `clamp` | Resolvido |
+| Identidade de produto fraca | Título/metadata “Bingo — Sorteador” | Resolvido (favicon ainda template) |
+| Diálogo / UI bilíngue | Confirmações em PT | Resolvido |
 
 ### 4.3 Recomendações de UI/UX
 
@@ -303,7 +295,7 @@ Na escala atual (75 células, zero rede de jogo), o app é **leve**. Os riscos r
 | `includes` em 75 células | O(n²) irrelevante com n=75; `Set` melhora clareza |
 | `useCallback(..., [gameState])` | Recria a cada sorteio; preferir updates funcionais |
 | Persistência a cada change | Aceitável; evitar save no primeiro paint pós-load |
-| 75 WAV futuros | Risco alto de peso/latência sem compressão/preload |
+| 75 WAV atuais em `public/audio/` | Peso/latência sem compressão/preload; migrar para MP3 quando possível |
 | Virtualização | **Desnecessária** para a grade atual |
 
 ### 7.3 Recomendações
@@ -375,7 +367,7 @@ Substituir o README template por:
 
 1. O que o app faz (sorteador local 1–75).
 2. Como rodar (`npm install`, `npm run dev`).
-3. Onde colocar áudios / como gerar.
+3. Áudios: já em `public/audio/{1..75}.wav`; como substituir/gerar e plano de migração para MP3.
 4. Comportamento de `localStorage` e “jogo anterior”.
 5. Atalhos de teclado (quando existirem).
 
@@ -387,16 +379,16 @@ Este arquivo (`docs/melhorias.md`) é o roadmap; o README é a porta de entrada 
 
 Itens de alto retorno e baixo esforço, ordenados:
 
-1. **Corrigir `.sort()` mutável** na lista de sorteados.
-2. **`lang="pt-BR"`** + metadata real (title/description).
-3. **Textos dos `confirm` em português** (até existir modal).
-4. **Preservar `soundEnabled` no reset**.
-5. **Aplicar fonte Geist no `body`**.
-6. **Desabilitar / avisar “Carregar Anterior”** sem snapshot.
-7. **Banner de fim de jogo** quando `remainingNumbers.length === 0`.
-8. **Feedback se áudio falhar** (mesmo que toast simples).
-9. **Remover assets SVG de template** não usados.
-10. **Atualizar README** com instruções reais.
+1. ~~**Corrigir `.sort()` mutável**~~ **Feito** (toggle ordem sem mutar estado).
+2. ~~**`lang="pt-BR"`** + metadata~~ **Feito**.
+3. ~~**Confirmações em português**~~ **Feito** (`ConfirmModal`).
+4. ~~**Preservar `soundEnabled` no reset**~~ **Feito**.
+5. ~~**Aplicar fonte Geist no `body`**~~ **Feito**.
+6. ~~**Desabilitar / avisar “Carregar Anterior”**~~ **Feito**.
+7. ~~**Banner de fim de jogo**~~ **Feito**.
+8. ~~**Feedback se áudio falhar**~~ **Feito** (toast).
+9. **Remover `audio/` duplicada na raiz** e SVGs de template não usados em `public/`.
+10. **Atualizar README** com instruções reais (incluir nota sobre `public/audio/`).
 
 ---
 
@@ -405,7 +397,7 @@ Itens de alto retorno e baixo esforço, ordenados:
 ### Fase 0 — Estabilizar (1–3 dias)
 
 - Quick wins da seção 10.
-- Incluir ou documentar pipeline dos áudios.
+- ~~Incluir áudios~~ **Feito** (`public/audio/`); documentar no README e remover cópia duplicada em `audio/` na raiz.
 - Validação mínima ao carregar estado.
 - README de produto.
 
@@ -413,22 +405,24 @@ Itens de alto retorno e baixo esforço, ordenados:
 
 ### Fase 1 — UX e acessibilidade (3–7 dias)
 
-- Extrair componentes + hook `useBingoGame` + domínio puro.
-- Skeleton de hidratação.
-- Modal acessível (reset / carregar).
-- `aria-live`, teclado, `lang`, fim de jogo.
-- Layout mobile com Sortear sticky.
+- ~~Extrair componentes + hook `useBingoGame` + domínio puro.~~ **Feito**
+- ~~Skeleton de hidratação.~~ **Feito**
+- ~~Modal acessível (reset / carregar).~~ **Feito**
+- ~~`aria-live`, teclado, `lang`, fim de jogo.~~ **Feito** (base)
+- ~~Layout mobile com Sortear sticky.~~ **Feito**
+- Pendências leves: favicon próprio, `loading.tsx`/`error.tsx` de rota, trap de foco mais completo no modal.
 
-**Critério de pronto:** fluxo completo só de teclado; sem flash confuso; confirmações estilizadas em PT.
+**Critério de pronto:** fluxo completo só de teclado; sem flash confuso; confirmações estilizadas em PT. — **atingido na base**
 
 ### Fase 2 — Áudio profissional (2–5 dias)
 
-- Módulo de áudio com stop/overlap, volume, preload pós-gesto.
-- MP3 (ou compressão) + checagem de assets.
-- Fallback TTS opcional.
-- Preferências de som desacopladas do reset.
+- ~~Módulo de áudio com stop/overlap, volume, preload pós-gesto.~~ **Feito**
+- ~~Checagem de assets.~~ **Feito** (`check:audio`)
+- ~~Fallback TTS opcional.~~ **Feito**
+- ~~Preferências de som desacopladas do reset.~~ **Feito**
+- Pendente: rodar `npm run audio:mp3` (precisa ffmpeg) e opcionalmente remover WAVs.
 
-**Critério de pronto:** anúncio confiável em Chrome/Firefox/Safari desktop e mobile; falha de arquivo visível e recuperável.
+**Critério de pronto:** anúncio confiável em Chrome/Firefox/Safari desktop e mobile; falha de arquivo visível e recuperável. — **atingido com WAV; MP3 pendente**
 
 ### Fase 3 — Qualidade e operação (2–4 dias)
 
@@ -452,17 +446,17 @@ Itens de alto retorno e baixo esforço, ordenados:
 
 | ID | Melhoria | Impacto | Esforço | Fase |
 |----|----------|---------|---------|------|
-| A1 | Assets de áudio + feedback de falha | Crítico | Médio | 0 |
-| A2 | Fix `.sort()` no estado | Alto | Baixo | 0 |
-| A3 | Metadata + `lang` + README | Alto | Baixo | 0 |
-| A4 | Validação de `localStorage` | Alto | Baixo | 0 |
-| A5 | Preservar mute no reset | Médio | Baixo | 0 |
-| B1 | Hidratação sem flash | Alto | Baixo | 1 |
-| B2 | Modal no lugar de `confirm` | Alto | Médio | 1 |
-| B3 | Extrair componentes + domínio | Alto | Médio | 1 |
-| B4 | A11y (`aria-live`, teclado) | Alto | Médio | 1 |
-| B5 | Mobile sticky + células fluidas | Médio | Médio | 1 |
-| B6 | Banner fim de jogo | Médio | Baixo | 1 |
+| A1 | Assets de áudio + feedback de falha | Crítico | Médio | 0 — feito (falta só MP3) |
+| A2 | Fix `.sort()` no estado | Alto | Baixo | 0 — feito |
+| A3 | Metadata + `lang` + README | Alto | Baixo | 0 — metadata/`lang` feitos; README pendente |
+| A4 | Validação de `localStorage` | Alto | Baixo | 0 — type guard básico feito |
+| A5 | Preservar mute no reset | Médio | Baixo | 0 — feito |
+| B1 | Hidratação sem flash | Alto | Baixo | 1 — feito |
+| B2 | Modal no lugar de `confirm` | Alto | Médio | 1 — feito |
+| B3 | Extrair componentes + domínio | Alto | Médio | 1 — feito |
+| B4 | A11y (`aria-live`, teclado) | Alto | Médio | 1 — feito (base) |
+| B5 | Mobile sticky + células fluidas | Médio | Médio | 1 — feito |
+| B6 | Banner fim de jogo | Médio | Baixo | 1 — feito |
 | C1 | Módulo áudio (overlap, volume, preload) | Alto | Médio | 2 |
 | C2 | Compressão MP3 / checklist assets | Médio | Médio | 2 |
 | C3 | Fallback TTS | Médio | Médio | 2 |
@@ -477,7 +471,7 @@ Itens de alto retorno e baixo esforço, ordenados:
 ## 13. Riscos e decisões conscientes
 
 1. **Nome “Online”** — o produto atual é local; o README deve deixar isso explícito para não criar expectativa de multiplayer.
-2. **Áudios no Git** — 75 WAV podem inflar o repo; preferir MP3 e/ou LFS / script de download.
+2. **Áudios no Git** — 75 WAV já estão em `public/audio/` (provisório); preferir MP3 e/ou LFS / script de download para não inflar o histórico.
 3. **PWA** — só vale se o uso real for em salões/eventos com rede instável.
 4. **TTS** — vozes variam por SO/browser; tratar como fallback, não voz principal.
 5. **Não over-engineer** — React Compiler já ajuda; evitar `useMemo`/`useCallback` espalhados sem necessidade após extrair domínio puro.
@@ -498,7 +492,8 @@ Itens de alto retorno e baixo esforço, ordenados:
 | `src/lib/audio.ts` | **Novo** — playback |
 | `src/hooks/useBingoGame.ts` | **Novo** — orquestração React |
 | `src/components/*` | **Novo** — Board, Controls, Modal, etc. |
-| `public/audio/` | Assets 1–75 |
+| `public/audio/` | Assets 1–75 (já presentes; evoluir formato/checklist) |
+| `audio/` (raiz) | Duplicata a remover — Next só serve `public/` |
 | `README.md` | Documentação real |
 | `package.json` | scripts test/typecheck/check:audio |
 
@@ -506,14 +501,14 @@ Itens de alto retorno e baixo esforço, ordenados:
 
 ## 15. Conclusão
 
-O sorteador já entrega o núcleo do valor (sortear, marcar, persistir, anunciar). O caminho para um produto confiável em eventos e uso diário é, nesta ordem:
+O sorteador já entrega o núcleo do valor (sortear, marcar, persistir, anunciar). Os assets de áudio já estão no repositório; o caminho para um produto confiável em eventos e uso diário é, nesta ordem:
 
-1. **Fazer o som e a persistência serem confiáveis**  
+1. **Tornar o som e a persistência confiáveis** (feedback de falha, anti-overlap, validação de estado)  
 2. **Corrigir bugs e identidade básica (idioma, metadata, UI sem flash)**  
 3. **Organizar o código (domínio + componentes) para testar e evoluir**  
 4. **Fechar acessibilidade e mobile**  
 5. **Automatizar qualidade (testes + CI)**  
-6. **Polir áudio e visual sem inflar a stack**
+6. **Polir áudio e visual sem inflar a stack** (MP3, preload, tokens)
 
 Este documento deve ser atualizado quando itens forem concluídos (marcar na matriz da seção 12) ou quando o escopo do produto mudar (ex.: cartelas locais, PWA, multiplayer).
-`)
+)
