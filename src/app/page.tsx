@@ -9,6 +9,7 @@ import { DrawnList } from "@/components/DrawnList";
 import { GameEndBanner } from "@/components/GameEndBanner";
 import { LastNumber } from "@/components/LastNumber";
 import { Stats } from "@/components/Stats";
+import { SettingsMenu } from "@/components/SettingsMenu";
 import { useBingoGame } from "@/hooks/useBingoGame";
 
 export default function Home() {
@@ -33,6 +34,7 @@ export default function Home() {
     toggleSound,
     setVolume,
     toggleTtsFallback,
+    setTheme,
     requestReset,
     requestLoadPrevious,
     cancelConfirm,
@@ -78,7 +80,10 @@ export default function Home() {
           id="bingo-controls"
           className="bingo-panel z-10 flex flex-col gap-5 rounded-none border-x-0 border-t-0 p-5 lg:w-[22rem] lg:shrink-0 lg:rounded-2xl lg:border"
         >
-          <header className="text-center lg:text-left">
+          <header className="relative text-center lg:text-left">
+            <div className="absolute right-0 top-0">
+              <SettingsMenu theme={prefs.theme} onThemeChange={setTheme} />
+            </div>
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--ink-soft)]">
               Sorteador local
             </p>

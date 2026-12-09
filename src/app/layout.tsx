@@ -24,13 +24,18 @@ export const metadata: Metadata = {
     "Sorteador local de bingo clássico (1–75). Sorteie, marque a grade e anuncie os números no dispositivo.",
 };
 
+const themeBootScript = `(function(){try{var r=localStorage.getItem("bingoPreferences");if(!r)return;var p=JSON.parse(r);var t=p&&p.theme;if(t==="felt"||t==="hall"||t==="contrast"){document.documentElement.dataset.theme=t;}}catch(e){}})();`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className={`${display.variable} ${body.variable} ${geistMono.variable} antialiased`}>
         {children}
       </body>

@@ -1,9 +1,13 @@
 @import "tailwindcss";
 
-:root {
+:root,
+html[data-theme="felt"] {
+  /* Feltro — mesa verde */
   --felt-deep: #071a15;
   --felt: #0f3329;
   --felt-mid: #164538;
+  --shell-glow: #2d6b57;
+  --shell-end: #061410;
   --panel: color-mix(in srgb, #0c2a22 88%, #000);
   --ink: #f3efe6;
   --ink-soft: #b7c9bf;
@@ -11,12 +15,98 @@
   --call: #e6c15a;
   --call-deep: #c9a23a;
   --call-ink: #13281f;
+  --call-shine: #fff6d3;
+  --call-ball-top: #f3d98a;
   --danger: #c45c5c;
+  --danger-ink: #f0b4b4;
   --ok: #6fae8a;
   --ball-idle: color-mix(in srgb, #f3efe6 10%, transparent);
   --ball-idle-border: color-mix(in srgb, #f3efe6 18%, transparent);
+  --ball-drawn-top: #f0d27a;
+  --ball-drawn-ink: #10241c;
+  --hover-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 28%, transparent);
+  --overlay: color-mix(in srgb, #02110c 72%, transparent);
+  --stat-fill: color-mix(in srgb, #000 18%, transparent);
+  --toast-error-bg: color-mix(in srgb, #2a1212 92%, transparent);
+  --toast-error-ink: #f5d0d0;
+  --noise-opacity: 0.045;
   --background: var(--felt-deep);
   --foreground: var(--ink);
+  color-scheme: dark;
+}
+
+html[data-theme="hall"] {
+  /* Salão — madeira e vinho */
+  --felt-deep: #140c0a;
+  --felt: #241612;
+  --felt-mid: #3a221a;
+  --shell-glow: #8a4f38;
+  --shell-end: #0c0706;
+  --panel: color-mix(in srgb, #1c1210 90%, #000);
+  --ink: #f6efe6;
+  --ink-soft: #cbb5a4;
+  --line: color-mix(in srgb, #f6efe6 13%, transparent);
+  --call: #e6c15a;
+  --call-deep: #c9a23a;
+  --call-ink: #2a1810;
+  --call-shine: #fff1c8;
+  --call-ball-top: #f0d27a;
+  --danger: #d07272;
+  --danger-ink: #f2c4c4;
+  --ok: #7fb090;
+  --ball-idle: color-mix(in srgb, #f6efe6 9%, transparent);
+  --ball-idle-border: color-mix(in srgb, #f6efe6 16%, transparent);
+  --ball-drawn-top: #f0d27a;
+  --ball-drawn-ink: #2a1810;
+  --hover-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 26%, transparent);
+  --overlay: color-mix(in srgb, #100806 74%, transparent);
+  --stat-fill: color-mix(in srgb, #000 22%, transparent);
+  --toast-error-bg: color-mix(in srgb, #2e1414 92%, transparent);
+  --toast-error-ink: #f5d0d0;
+  --noise-opacity: 0.05;
+  --background: var(--felt-deep);
+  --foreground: var(--ink);
+  color-scheme: dark;
+}
+
+html[data-theme="contrast"] {
+  /* Noite — azul-noite com ouro suave */
+  --felt-deep: #070b14;
+  --felt: #0e1524;
+  --felt-mid: #182338;
+  --shell-glow: #3a5680;
+  --shell-end: #05070e;
+  --panel: color-mix(in srgb, #111827 90%, #000);
+  --ink: #eef3f8;
+  --ink-soft: #9eb0c6;
+  --line: color-mix(in srgb, #eef3f8 16%, transparent);
+  --call: #e8c56a;
+  --call-deep: #c9a23a;
+  --call-ink: #121820;
+  --call-shine: #fff4cf;
+  --call-ball-top: #f2d789;
+  --danger: #e07a7a;
+  --danger-ink: #f5c8c8;
+  --ok: #6fbe9a;
+  --ball-idle: color-mix(in srgb, #eef3f8 9%, transparent);
+  --ball-idle-border: color-mix(in srgb, #eef3f8 18%, transparent);
+  --ball-drawn-top: #f2d789;
+  --ball-drawn-ink: #121820;
+  --hover-fill: color-mix(in srgb, var(--ink) 9%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 28%, transparent);
+  --overlay: color-mix(in srgb, #04060c 76%, transparent);
+  --stat-fill: color-mix(in srgb, #000 24%, transparent);
+  --toast-error-bg: color-mix(in srgb, #2a1218 92%, transparent);
+  --toast-error-ink: #f5d0d0;
+  --noise-opacity: 0.04;
+  --background: var(--felt-deep);
+  --foreground: var(--ink);
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -37,8 +127,8 @@ body {
   min-height: 100svh;
   background:
     radial-gradient(1200px 600px at 18% -10%, color-mix(in srgb, var(--call) 16%, transparent), transparent 55%),
-    radial-gradient(900px 500px at 90% 10%, color-mix(in srgb, #2d6b57 28%, transparent), transparent 50%),
-    linear-gradient(160deg, var(--felt) 0%, var(--felt-deep) 55%, #061410 100%);
+    radial-gradient(900px 500px at 90% 10%, color-mix(in srgb, var(--shell-glow) 28%, transparent), transparent 50%),
+    linear-gradient(160deg, var(--felt) 0%, var(--felt-deep) 55%, var(--shell-end) 100%);
 }
 
 .bingo-shell::before {
@@ -46,7 +136,7 @@ body {
   pointer-events: none;
   position: fixed;
   inset: 0;
-  opacity: 0.045;
+  opacity: var(--noise-opacity);
   background-image:
     url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   mix-blend-mode: overlay;
@@ -104,8 +194,8 @@ body {
 }
 
 .bingo-btn-secondary:hover:not(:disabled) {
-  background: color-mix(in srgb, #f3efe6 8%, transparent);
-  border-color: color-mix(in srgb, #f3efe6 28%, transparent);
+  background: var(--hover-fill);
+  border-color: var(--hover-line);
 }
 
 .bingo-btn-ghost {
@@ -116,12 +206,12 @@ body {
 
 .bingo-btn-ghost:hover:not(:disabled) {
   color: var(--ink);
-  background: color-mix(in srgb, #f3efe6 6%, transparent);
+  background: var(--hover-fill-soft);
 }
 
 .bingo-btn-danger {
   background: transparent;
-  color: #f0b4b4;
+  color: var(--danger-ink);
   border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
 }
 
@@ -146,8 +236,8 @@ body {
 }
 
 .bingo-ball-drawn {
-  background: linear-gradient(160deg, #f0d27a 0%, var(--call) 55%, var(--call-deep) 100%);
-  color: #10241c;
+  background: linear-gradient(160deg, var(--ball-drawn-top) 0%, var(--call) 55%, var(--call-deep) 100%);
+  color: var(--ball-drawn-ink);
   border-color: color-mix(in srgb, #fff 35%, var(--call));
   text-shadow: none;
   animation: bingo-cell-pop 220ms ease-out;
@@ -180,11 +270,34 @@ body {
   display: grid;
   place-items: center;
   background:
-    radial-gradient(circle at 32% 28%, #fff6d3 0%, transparent 28%),
-    linear-gradient(160deg, #f3d98a 0%, var(--call) 48%, var(--call-deep) 100%);
+    radial-gradient(circle at 32% 28%, var(--call-shine) 0%, transparent 28%),
+    linear-gradient(160deg, var(--call-ball-top) 0%, var(--call) 48%, var(--call-deep) 100%);
   color: var(--call-ink);
   border: 1px solid color-mix(in srgb, #fff 40%, var(--call-deep));
   box-shadow: 0 18px 40px color-mix(in srgb, #000 35%, transparent);
+}
+
+.theme-swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  background: var(--swatch, var(--call));
+}
+
+.theme-swatch[data-swatch="felt"] {
+  --swatch: #0f3329;
+  box-shadow: inset 0 0 0 2px #e6c15a;
+}
+
+.theme-swatch[data-swatch="hall"] {
+  --swatch: #241612;
+  box-shadow: inset 0 0 0 2px #e6c15a;
+}
+
+.theme-swatch[data-swatch="contrast"] {
+  --swatch: #0e1524;
+  box-shadow: inset 0 0 0 2px #e8c56a;
 }
 
 @media (prefers-reduced-motion: reduce) {

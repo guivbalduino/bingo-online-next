@@ -12,7 +12,7 @@ export function Stats({ stats }: StatsProps) {
         {Object.entries(stats).map(([label, count]) => (
           <div
             key={label}
-            className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,#000_18%,transparent)] px-1.5 py-2 text-center"
+            className="rounded-xl border border-[var(--line)] bg-[var(--stat-fill)] px-1.5 py-2 text-center"
           >
             <p className="font-display text-xl leading-none text-[var(--call)]">{label}</p>
             <p className="mt-1 text-lg font-semibold tabular-nums">{count}</p>

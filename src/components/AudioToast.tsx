@@ -10,7 +10,7 @@ export function AudioToast({ message, tone = "error", onDismiss }: AudioToastPro
   const styles =
     tone === "info"
       ? "border-[color-mix(in_srgb,var(--call)_40%,transparent)] bg-[color-mix(in_srgb,var(--felt-mid)_92%,transparent)] text-[var(--ink)]"
-      : "border-[color-mix(in_srgb,var(--danger)_45%,transparent)] bg-[color-mix(in_srgb,#2a1212_92%,transparent)] text-[#f5d0d0]";
+      : "border-[color-mix(in_srgb,var(--danger)_45%,transparent)] bg-[var(--toast-error-bg)] text-[var(--toast-error-ink)]";
 
   return (
     <div

@@ -8,6 +8,7 @@ import {
   createDefaultPreferences,
   loadPreferences,
   savePreferences,
+  syncThemeFromPreferences,
 } from "@/lib/preferences";
 import {
   BingoState,
@@ -18,6 +19,7 @@ import {
   saveCurrentAsPrevious,
   saveState,
 } from "@/lib/state";
+import { applyTheme, BingoThemeId } from "@/lib/themes";
 
 export type ConfirmAction = "reset" | "loadPrevious" | null;
 
@@ -85,6 +87,7 @@ export function useBingoGame() {
     setIsHydrated(true);
     /* eslint-enable react-hooks/set-state-in-effect */
 
+    syncThemeFromPreferences(nextPrefs.theme);
     bingoAudio.setVolume(nextPrefs.volume);
   }, []);
 
@@ -106,6 +109,11 @@ export function useBingoGame() {
     savePreferences(prefs);
     bingoAudio.setVolume(prefs.volume);
   }, [prefs, isHydrated]);
+
+  useEffect(() => {
+    if (!isHydrated) return;
+    syncThemeFromPreferences(prefs.theme);
+  }, [prefs.theme, isHydrated]);
 
   useEffect(() => {
     if (!audioError) return;
@@ -171,6 +179,14 @@ export function useBingoGame() {
 
   const toggleTtsFallback = useCallback(() => {
     setPrefs((prev) => ({ ...prev, ttsFallback: !prev.ttsFallback }));
+  }, []);
+
+  const setTheme = useCallback((theme: BingoThemeId) => {
+    applyTheme(theme);
+    setPrefs((prev) => {
+      if (prev.theme === theme) return prev;
+      return { ...prev, theme };
+    });
   }, []);
 
   const replayAudio = useCallback(() => {
@@ -250,6 +266,7 @@ export function useBingoGame() {
     toggleSound,
     setVolume,
     toggleTtsFallback,
+    setTheme,
     requestReset,
     requestLoadPrevious,
     cancelConfirm,
