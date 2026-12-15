@@ -52,6 +52,48 @@ export function drawNext(state: BingoState): {
   };
 }
 
+export function undoLast(state: BingoState): {
+  state: BingoState;
+  undoneNumber: number;
+} | null {
+  if (state.drawnNumbers.length === 0) {
+    return null;
+  }
+
+  const undoneNumber = state.drawnNumbers[state.drawnNumbers.length - 1];
+
+  return {
+    undoneNumber,
+    state: {
+      drawnNumbers: state.drawnNumbers.slice(0, -1),
+      remainingNumbers: [...state.remainingNumbers, undoneNumber],
+    },
+  };
+}
+
+/** Garante drawn ∪ remaining = 1..75 sem duplicatas; reconstrói remaining a partir de drawn. */
+export function normalizeBingoState(raw: {
+  drawnNumbers: number[];
+  remainingNumbers: number[];
+}): BingoState {
+  const valid = new Set(getInitialNumbers());
+  const seen = new Set<number>();
+  const drawnNumbers: number[] = [];
+
+  for (const value of raw.drawnNumbers) {
+    if (!Number.isInteger(value) || !valid.has(value) || seen.has(value)) {
+      continue;
+    }
+    seen.add(value);
+    drawnNumbers.push(value);
+  }
+
+  return {
+    drawnNumbers,
+    remainingNumbers: getInitialNumbers().filter((n) => !seen.has(n)),
+  };
+}
+
 export function numbersInColumn(label: string): number[] {
   const range = BINGO_COLUMNS[label];
   if (!range) return [];

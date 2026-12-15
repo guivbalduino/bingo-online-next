@@ -4,9 +4,11 @@ type ControlsProps = {
   volume: number;
   ttsFallback: boolean;
   canReplay: boolean;
+  canUndo: boolean;
   canLoadPrevious: boolean;
   drawDisabledReason?: string;
   onDraw: () => void;
+  onUndo: () => void;
   onReplay: () => void;
   onReset: () => void;
   onLoadPrevious: () => void;
@@ -22,9 +24,11 @@ export function Controls({
   volume,
   ttsFallback,
   canReplay,
+  canUndo,
   canLoadPrevious,
   drawDisabledReason,
   onDraw,
+  onUndo,
   onReplay,
   onReset,
   onLoadPrevious,
@@ -116,14 +120,24 @@ export function Controls({
       </div>
 
       {!compact && (
-        <button
-          type="button"
-          onClick={onReplay}
-          disabled={!canReplay || !soundEnabled}
-          className="bingo-btn bingo-btn-secondary px-4 py-3 text-base"
-        >
-          Repetir áudio
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onReplay}
+            disabled={!canReplay || !soundEnabled}
+            className="bingo-btn bingo-btn-secondary px-4 py-3 text-base"
+          >
+            Repetir áudio
+          </button>
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            className="bingo-btn bingo-btn-secondary px-4 py-3 text-base"
+          >
+            Desfazer
+          </button>
+        </div>
       )}
 
       {drawDisabled && drawDisabledReason && (
@@ -150,11 +164,19 @@ export function Controls({
       )}
 
       {compact && (
-        <p className="text-center text-xs text-[var(--ink-soft)]">
-          Restantes {remainingCount}
-          {" · "}
-          <kbd className="rounded border border-[var(--line)] px-1.5 py-0.5">Espaço</kbd> sorteia
-        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onUndo}
+            disabled={!canUndo}
+            className="bingo-btn bingo-btn-ghost px-3 py-2 text-sm"
+          >
+            Desfazer
+          </button>
+          <p className="flex items-center justify-center text-center text-xs text-[var(--ink-soft)]">
+            Restantes {remainingCount}
+          </p>
+        </div>
       )}
     </div>
   );

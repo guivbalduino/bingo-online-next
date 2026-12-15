@@ -7,9 +7,14 @@ import { BingoThemeId } from "@/lib/themes";
 type SettingsMenuProps = {
   theme: BingoThemeId;
   onThemeChange: (theme: BingoThemeId) => void;
+  onEnterPresentation?: () => void;
 };
 
-export function SettingsMenu({ theme, onThemeChange }: SettingsMenuProps) {
+export function SettingsMenu({
+  theme,
+  onThemeChange,
+  onEnterPresentation,
+}: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
@@ -80,12 +85,26 @@ export function SettingsMenu({ theme, onThemeChange }: SettingsMenuProps) {
           aria-label="Configurações"
           className="bingo-panel absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(18.5rem,calc(100vw-2rem))] rounded-2xl p-4 shadow-xl"
         >
-          <ThemePicker
-            value={theme}
-            onChange={(next) => {
-              onThemeChange(next);
-            }}
-          />
+          <div className="space-y-4">
+            <ThemePicker
+              value={theme}
+              onChange={(next) => {
+                onThemeChange(next);
+              }}
+            />
+            {onEnterPresentation && (
+              <button
+                type="button"
+                className="bingo-btn bingo-btn-secondary w-full px-3 py-2.5 text-sm"
+                onClick={() => {
+                  setOpen(false);
+                  onEnterPresentation();
+                }}
+              >
+                Modo apresentação
+              </button>
+            )}
+          </div>
         </div>
       )}
     </div>

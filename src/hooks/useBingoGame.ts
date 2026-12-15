@@ -2,7 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bingoAudio } from "@/lib/audio";
-import { computeStats, createInitialState, drawNext } from "@/lib/bingo";
+import {
+  computeStats,
+  createInitialState,
+  drawNext,
+  undoLast,
+} from "@/lib/bingo";
 import {
   BingoPreferences,
   createDefaultPreferences,
@@ -33,6 +38,7 @@ export function useBingoGame() {
   const [audioError, setAudioError] = useState<string | null>(null);
   const [audioStatus, setAudioStatus] = useState<string | null>(null);
   const [listMode, setListMode] = useState<"drawOrder" | "numeric">("drawOrder");
+  const [presentationMode, setPresentationMode] = useState(false);
   const skipNextSave = useRef(true);
   const skipNextPrefsSave = useRef(true);
   const gameStateRef = useRef(gameState);
@@ -137,6 +143,19 @@ export function useBingoGame() {
     void playNumberAudio(result.drawnNumber);
   }, [playNumberAudio]);
 
+  const undoDraw = useCallback(() => {
+    const result = undoLast(gameStateRef.current);
+    if (!result) return;
+
+    bingoAudio.stop();
+    setGameState(result.state);
+    setLastDrawnNumber(
+      result.state.drawnNumbers.length > 0
+        ? result.state.drawnNumbers[result.state.drawnNumbers.length - 1]
+        : null,
+    );
+  }, []);
+
   const resetGame = useCallback(() => {
     const previous = gameStateRef.current;
     saveCurrentAsPrevious(previous);
@@ -195,6 +214,35 @@ export function useBingoGame() {
     void playNumberAudio(lastDrawnNumber);
   }, [lastDrawnNumber, playNumberAudio]);
 
+  const enterPresentation = useCallback(() => {
+    setPresentationMode(true);
+    const root = document.documentElement;
+    if (root.requestFullscreen && !document.fullscreenElement) {
+      void root.requestFullscreen().catch(() => {
+        // Fullscreen pode falhar sem gesto do usuário ou por política do browser.
+      });
+    }
+  }, []);
+
+  const exitPresentation = useCallback(() => {
+    setPresentationMode(false);
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => {
+        // ignore
+      });
+    }
+  }, []);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        setPresentationMode(false);
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
+  }, []);
+
   const requestReset = useCallback(() => setConfirmAction("reset"), []);
   const requestLoadPrevious = useCallback(() => {
     if (!hasPreviousGame()) {
@@ -222,18 +270,39 @@ export function useBingoGame() {
       }
       if (confirmAction) return;
 
+      if (event.key === "Escape" && presentationMode) {
+        event.preventDefault();
+        exitPresentation();
+        return;
+      }
+
       if (event.code === "Space" || event.key === "Enter") {
         event.preventDefault();
         drawNumber();
       } else if (event.key.toLowerCase() === "r") {
         event.preventDefault();
         replayAudio();
+      } else if (event.key.toLowerCase() === "z" && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault();
+        undoDraw();
+      } else if (event.key.toLowerCase() === "p" && !presentationMode) {
+        event.preventDefault();
+        enterPresentation();
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [confirmAction, drawNumber, isHydrated, replayAudio]);
+  }, [
+    confirmAction,
+    drawNumber,
+    enterPresentation,
+    exitPresentation,
+    isHydrated,
+    presentationMode,
+    replayAudio,
+    undoDraw,
+  ]);
 
   const drawnSet = useMemo(
     () => new Set(gameState.drawnNumbers),
@@ -244,6 +313,7 @@ export function useBingoGame() {
     [gameState.drawnNumbers],
   );
   const isGameOver = gameState.remainingNumbers.length === 0;
+  const canUndo = gameState.drawnNumbers.length > 0;
 
   return {
     gameState,
@@ -251,10 +321,12 @@ export function useBingoGame() {
     lastDrawnNumber,
     isHydrated,
     canLoadPrevious,
+    canUndo,
     confirmAction,
     audioError,
     audioStatus,
     listMode,
+    presentationMode,
     drawnSet,
     stats,
     isGameOver,
@@ -262,11 +334,14 @@ export function useBingoGame() {
     dismissAudioError: () => setAudioError(null),
     dismissAudioStatus: () => setAudioStatus(null),
     drawNumber,
+    undoDraw,
     replayAudio,
     toggleSound,
     setVolume,
     toggleTtsFallback,
     setTheme,
+    enterPresentation,
+    exitPresentation,
     requestReset,
     requestLoadPrevious,
     cancelConfirm,

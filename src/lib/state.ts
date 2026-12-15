@@ -1,4 +1,4 @@
-import { createInitialState } from "./bingo";
+import { createInitialState, normalizeBingoState } from "./bingo";
 
 export interface BingoState {
   drawnNumbers: number[];
@@ -25,7 +25,8 @@ function isBingoState(value: unknown): value is BingoState {
 
 export function saveState(state: BingoState, key: string = STATE_KEY): void {
   try {
-    const { drawnNumbers, remainingNumbers } = state;
+    const normalized = normalizeBingoState(state);
+    const { drawnNumbers, remainingNumbers } = normalized;
     localStorage.setItem(key, JSON.stringify({ drawnNumbers, remainingNumbers }));
   } catch (error) {
     console.error("Failed to save state to localStorage:", error);
@@ -38,10 +39,7 @@ export function loadState(key: string = STATE_KEY): BingoState {
     if (storedState) {
       const parsed: unknown = JSON.parse(storedState);
       if (isBingoState(parsed)) {
-        return {
-          drawnNumbers: parsed.drawnNumbers,
-          remainingNumbers: parsed.remainingNumbers,
-        };
+        return normalizeBingoState(parsed);
       }
     }
   } catch (error) {
@@ -64,7 +62,7 @@ export function hasPreviousGame(): boolean {
     const raw = localStorage.getItem(PREVIOUS_STATE_KEY);
     if (!raw) return false;
     const parsed: unknown = JSON.parse(raw);
-    return isBingoState(parsed) && parsed.drawnNumbers.length > 0;
+    return isBingoState(parsed) && normalizeBingoState(parsed).drawnNumbers.length > 0;
   } catch {
     return false;
   }

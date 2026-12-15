@@ -8,6 +8,7 @@ import { Controls } from "@/components/Controls";
 import { DrawnList } from "@/components/DrawnList";
 import { GameEndBanner } from "@/components/GameEndBanner";
 import { LastNumber } from "@/components/LastNumber";
+import { PresentationMode } from "@/components/PresentationMode";
 import { Stats } from "@/components/Stats";
 import { SettingsMenu } from "@/components/SettingsMenu";
 import { useBingoGame } from "@/hooks/useBingoGame";
@@ -19,10 +20,12 @@ export default function Home() {
     lastDrawnNumber,
     isHydrated,
     canLoadPrevious,
+    canUndo,
     confirmAction,
     audioError,
     audioStatus,
     listMode,
+    presentationMode,
     drawnSet,
     stats,
     isGameOver,
@@ -30,11 +33,14 @@ export default function Home() {
     dismissAudioError,
     dismissAudioStatus,
     drawNumber,
+    undoDraw,
     replayAudio,
     toggleSound,
     setVolume,
     toggleTtsFallback,
     setTheme,
+    enterPresentation,
+    exitPresentation,
     requestReset,
     requestLoadPrevious,
     cancelConfirm,
@@ -55,9 +61,11 @@ export default function Home() {
     volume: prefs.volume,
     ttsFallback: prefs.ttsFallback,
     canReplay: lastDrawnNumber !== null,
+    canUndo,
     canLoadPrevious,
     drawDisabledReason,
     onDraw: drawNumber,
+    onUndo: undoDraw,
     onReplay: replayAudio,
     onReset: requestReset,
     onLoadPrevious: requestLoadPrevious,
@@ -82,7 +90,11 @@ export default function Home() {
         >
           <header className="relative text-center lg:text-left">
             <div className="absolute right-0 top-0">
-              <SettingsMenu theme={prefs.theme} onThemeChange={setTheme} />
+              <SettingsMenu
+                theme={prefs.theme}
+                onThemeChange={setTheme}
+                onEnterPresentation={enterPresentation}
+              />
             </div>
             <p className="text-[0.68rem] font-semibold uppercase tracking-[0.28em] text-[var(--ink-soft)]">
               Sorteador local
@@ -133,7 +145,7 @@ export default function Home() {
           <Stats stats={stats} />
 
           <p className="mt-auto hidden text-xs text-[var(--ink-soft)] lg:block">
-            Atalhos: Espaço ou Enter sorteia · R repete o áudio
+            Atalhos: Espaço/Enter sorteia · R repete · Z desfaz · P apresentação
           </p>
         </aside>
 
@@ -171,6 +183,22 @@ export default function Home() {
         </div>
         <Controls compact {...controlProps} />
       </div>
+
+      <PresentationMode
+        open={presentationMode}
+        lastDrawnNumber={lastDrawnNumber}
+        remainingCount={gameState.remainingNumbers.length}
+        drawnCount={gameState.drawnNumbers.length}
+        soundEnabled={prefs.soundEnabled}
+        canUndo={canUndo}
+        canReplay={lastDrawnNumber !== null}
+        isGameOver={isGameOver}
+        onDraw={drawNumber}
+        onUndo={undoDraw}
+        onReplay={replayAudio}
+        onToggleSound={toggleSound}
+        onExit={exitPresentation}
+      />
 
       <ConfirmModal
         open={confirmAction === "reset"}
