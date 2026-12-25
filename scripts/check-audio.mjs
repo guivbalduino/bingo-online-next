@@ -44,4 +44,13 @@ if (missing.length) {
   process.exit(1);
 }
 
+const hasBingoMp3 = await exists(path.join(audioDir, "bingo.mp3"));
+const hasBingoWav = await exists(path.join(audioDir, "bingo.wav"));
+console.log(`  bingo: ${hasBingoMp3 || hasBingoWav ? "ok" : "faltando"}`);
+
+if (!hasBingoMp3 && !hasBingoWav) {
+  console.error("  faltando: bingo.mp3 ou bingo.wav");
+  process.exit(1);
+}
+
 console.log("  ok: todos os números 1–75 têm pelo menos um arquivo.");

@@ -1,26 +1,41 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { FontPicker } from "@/components/FontPicker";
 import { ThemePicker } from "@/components/ThemePicker";
+import { BingoFontId } from "@/lib/fonts";
+import { getFocusableElements, trapTabKey } from "@/lib/keyboard";
 import { BingoThemeId } from "@/lib/themes";
 
 type SettingsMenuProps = {
   theme: BingoThemeId;
+  font: BingoFontId;
   onThemeChange: (theme: BingoThemeId) => void;
+  onFontChange: (font: BingoFontId) => void;
   onEnterPresentation?: () => void;
 };
 
 export function SettingsMenu({
   theme,
+  font,
   onThemeChange,
+  onFontChange,
   onEnterPresentation,
 }: SettingsMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
   const panelId = useId();
 
   useEffect(() => {
     if (!open) return;
+
+    previouslyFocused.current = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    if (panel) {
+      getFocusableElements(panel)[0]?.focus();
+    }
 
     const onPointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
@@ -33,6 +48,11 @@ export function SettingsMenu({
       if (event.key === "Escape") {
         event.preventDefault();
         setOpen(false);
+        return;
+      }
+
+      if (panelRef.current) {
+        trapTabKey(event, panelRef.current, document.activeElement);
       }
     };
 
@@ -43,6 +63,7 @@ export function SettingsMenu({
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("touchstart", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      previouslyFocused.current?.focus?.();
     };
   }, [open]);
 
@@ -62,34 +83,39 @@ export function SettingsMenu({
           className="size-5"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.8"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
           aria-hidden
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z"
-          />
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M19.4 13.5a1.7 1.7 0 0 0 .34 1.87l.04.04a2.06 2.06 0 1 1-2.91 2.91l-.04-.04a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.55V19.5a2.06 2.06 0 1 1-4.12 0v-.06a1.7 1.7 0 0 0-1.12-1.55 1.7 1.7 0 0 0-1.87.34l-.04.04a2.06 2.06 0 1 1-2.91-2.91l.04-.04a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.55-1.03H4.5a2.06 2.06 0 1 1 0-4.12h.06a1.7 1.7 0 0 0 1.55-1.12 1.7 1.7 0 0 0-.34-1.87l-.04-.04a2.06 2.06 0 1 1 2.91-2.91l.04.04a1.7 1.7 0 0 0 1.87.34h.01A1.7 1.7 0 0 0 11.7 4.56V4.5a2.06 2.06 0 1 1 4.12 0v.06a1.7 1.7 0 0 0 1.03 1.55 1.7 1.7 0 0 0 1.87-.34l.04-.04a2.06 2.06 0 1 1 2.91 2.91l-.04.04a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.55 1.03h.06a2.06 2.06 0 1 1 0 4.12h-.06a1.7 1.7 0 0 0-1.55 1.03Z"
-          />
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
         </svg>
       </button>
 
       {open && (
         <div
+          ref={panelRef}
           id={panelId}
           role="dialog"
+          aria-modal="true"
           aria-label="Configurações"
-          className="bingo-panel absolute right-0 top-[calc(100%+0.5rem)] z-40 w-[min(18.5rem,calc(100vw-2rem))] rounded-2xl p-4 shadow-xl"
+          className="bingo-panel absolute right-0 top-[calc(100%+0.5rem)] z-40 max-h-[min(34rem,calc(100svh-5rem))] w-[min(21.5rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl p-4 shadow-xl"
         >
           <div className="space-y-4">
+            <p className="text-[0.68rem] font-semibold uppercase tracking-[0.18em] text-[var(--ink-soft)]">
+              Personalização
+            </p>
             <ThemePicker
               value={theme}
               onChange={(next) => {
                 onThemeChange(next);
+              }}
+            />
+            <FontPicker
+              value={font}
+              onChange={(next) => {
+                onFontChange(next);
               }}
             />
             {onEnterPresentation && (

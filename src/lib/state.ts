@@ -27,7 +27,10 @@ export function saveState(state: BingoState, key: string = STATE_KEY): void {
   try {
     const normalized = normalizeBingoState(state);
     const { drawnNumbers, remainingNumbers } = normalized;
-    localStorage.setItem(key, JSON.stringify({ drawnNumbers, remainingNumbers }));
+    localStorage.setItem(
+      key,
+      JSON.stringify({ version: 1, drawnNumbers, remainingNumbers }),
+    );
   } catch (error) {
     console.error("Failed to save state to localStorage:", error);
   }

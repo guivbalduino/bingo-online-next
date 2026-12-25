@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { trapTabKey } from "@/lib/keyboard";
 
 type ConfirmModalProps = {
   open: boolean;
@@ -9,6 +10,7 @@ type ConfirmModalProps = {
   confirmLabel?: string;
   cancelLabel?: string;
   danger?: boolean;
+  elevated?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -20,11 +22,14 @@ export function ConfirmModal({
   confirmLabel = "Confirmar",
   cancelLabel = "Cancelar",
   danger = false,
+  elevated = false,
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
   const titleId = useId();
   const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
@@ -32,13 +37,18 @@ export function ConfirmModal({
     if (!open) return;
 
     previouslyFocused.current = document.activeElement as HTMLElement | null;
-    confirmRef.current?.focus();
+    const initialFocus = danger ? cancelRef.current : confirmRef.current;
+    initialFocus?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
         onCancel();
+        return;
       }
+
+      if (event.key !== "Tab" || !dialogRef.current) return;
+      trapTabKey(event, dialogRef.current, document.activeElement);
     };
 
     document.addEventListener("keydown", onKeyDown);
@@ -46,19 +56,22 @@ export function ConfirmModal({
       document.removeEventListener("keydown", onKeyDown);
       previouslyFocused.current?.focus?.();
     };
-  }, [open, onCancel]);
+  }, [danger, open, onCancel]);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)] p-4 backdrop-blur-sm"
+      className={`fixed inset-0 flex items-center justify-center bg-[var(--overlay)] p-4 backdrop-blur-sm ${
+        elevated ? "z-[70]" : "z-50"
+      }`}
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -72,7 +85,12 @@ export function ConfirmModal({
           {description}
         </p>
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <button type="button" onClick={onCancel} className="bingo-btn bingo-btn-secondary px-4 py-2.5 text-sm">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            className="bingo-btn bingo-btn-secondary px-4 py-2.5 text-sm"
+          >
             {cancelLabel}
           </button>
           <button

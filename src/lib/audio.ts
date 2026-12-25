@@ -4,6 +4,7 @@ import {
   MAX_NUMBER,
   MIN_NUMBER,
   audioUrlFor,
+  bingoCallAudioUrl,
 } from "./config";
 import { columnFor } from "./bingo";
 
@@ -19,11 +20,15 @@ type PlayOptions = {
 
 class BingoAudioPlayer {
   private cache = new Map<number, HTMLAudioElement>();
+  private bingoCache: HTMLAudioElement | null = null;
   private current: HTMLAudioElement | null = null;
+  private ttsActive = false;
   private unlocked = false;
   private preloading = false;
-  private preferredExt: (typeof AUDIO_EXTENSIONS)[number] = "wav";
+  private preferredExt: (typeof AUDIO_EXTENSIONS)[number] = "mp3";
   private extResolved = false;
+  private idleWaiters: Array<() => void> = [];
+  private boundAudio: HTMLAudioElement | null = null;
 
   async unlock(): Promise<void> {
     if (this.unlocked || typeof window === "undefined") return;
@@ -43,6 +48,7 @@ class BingoAudioPlayer {
 
     void this.resolvePreferredExtension();
     void this.preloadAll();
+    void this.getBingoAudio();
   }
 
   setVolume(volume: number): void {
@@ -53,16 +59,36 @@ class BingoAudioPlayer {
     for (const audio of this.cache.values()) {
       audio.volume = next;
     }
+    if (this.bingoCache) {
+      this.bingoCache.volume = next;
+    }
   }
 
   stop(): void {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
     }
-    if (!this.current) return;
-    this.current.pause();
-    this.current.currentTime = 0;
-    this.current = null;
+    this.ttsActive = false;
+    this.unbindCurrent();
+    if (this.current) {
+      this.current.pause();
+      this.current.currentTime = 0;
+      this.current = null;
+    }
+    this.notifyIdle();
+  }
+
+  isBusy(): boolean {
+    if (this.ttsActive) return true;
+    if (!this.current) return false;
+    return !this.current.paused && !this.current.ended;
+  }
+
+  waitUntilIdle(): Promise<void> {
+    if (!this.isBusy()) return Promise.resolve();
+    return new Promise((resolve) => {
+      this.idleWaiters.push(resolve);
+    });
   }
 
   async playNumber(number: number, options: PlayOptions): Promise<AudioPlayResult> {
@@ -79,25 +105,93 @@ class BingoAudioPlayer {
     if (audio) {
       audio.volume = volume;
       this.current = audio;
+      this.bindCurrent(audio);
       try {
         audio.currentTime = 0;
         await audio.play();
         return { ok: true, source: "file" };
       } catch {
-        // Fall through to TTS.
+        this.unbindCurrent();
+        this.current = null;
       }
     }
 
     const allowTts = options.ttsFallback ?? ENABLE_TTS_FALLBACK;
-    if (allowTts && this.speakNumber(number, volume)) {
+    if (allowTts && this.speak(`${columnFor(number) ?? ""} ${number}`, volume)) {
       return { ok: true, source: "tts" };
     }
 
+    this.notifyIdle();
     return {
       ok: false,
       reason: `Não foi possível tocar o áudio do número ${number}.`,
     };
   }
+
+  async playBingo(options: PlayOptions): Promise<AudioPlayResult> {
+    if (!options.enabled) {
+      return { ok: false, reason: "Som desligado." };
+    }
+
+    await this.unlock();
+    this.stop();
+
+    const volume = Math.min(1, Math.max(0, options.volume));
+    const audio = await this.getBingoAudio();
+
+    if (audio) {
+      audio.volume = volume;
+      this.current = audio;
+      this.bindCurrent(audio);
+      try {
+        audio.currentTime = 0;
+        await audio.play();
+        return { ok: true, source: "file" };
+      } catch {
+        this.unbindCurrent();
+        this.current = null;
+      }
+    }
+
+    const allowTts = options.ttsFallback ?? ENABLE_TTS_FALLBACK;
+    if (allowTts && this.speak("Bingo!", volume, 1.2)) {
+      return { ok: true, source: "tts" };
+    }
+
+    this.notifyIdle();
+    return {
+      ok: false,
+      reason: "Não foi possível tocar o áudio de bingo.",
+    };
+  }
+
+  private notifyIdle(): void {
+    const waiters = this.idleWaiters;
+    this.idleWaiters = [];
+    for (const resolve of waiters) {
+      resolve();
+    }
+  }
+
+  private bindCurrent(audio: HTMLAudioElement): void {
+    this.unbindCurrent();
+    this.boundAudio = audio;
+    audio.addEventListener("ended", this.handlePlaybackEnded);
+    audio.addEventListener("error", this.handlePlaybackEnded);
+  }
+
+  private unbindCurrent(): void {
+    if (!this.boundAudio) return;
+    this.boundAudio.removeEventListener("ended", this.handlePlaybackEnded);
+    this.boundAudio.removeEventListener("error", this.handlePlaybackEnded);
+    this.boundAudio = null;
+  }
+
+  private handlePlaybackEnded = (): void => {
+    this.unbindCurrent();
+    this.current = null;
+    this.notifyIdle();
+  };
 
   private async resolvePreferredExtension(): Promise<void> {
     if (this.extResolved) return;
@@ -115,7 +209,7 @@ class BingoAudioPlayer {
       }
     }
 
-    this.preferredExt = "wav";
+    this.preferredExt = "mp3";
     this.extResolved = true;
   }
 
@@ -131,6 +225,24 @@ class BingoAudioPlayer {
       const ok = await this.probe(audio);
       if (ok) {
         this.cache.set(number, audio);
+        return audio;
+      }
+    }
+
+    return null;
+  }
+
+  private async getBingoAudio(): Promise<HTMLAudioElement | null> {
+    if (this.bingoCache) return this.bingoCache;
+
+    await this.resolvePreferredExtension();
+
+    for (const ext of [this.preferredExt, ...AUDIO_EXTENSIONS.filter((e) => e !== this.preferredExt)]) {
+      const audio = new Audio(bingoCallAudioUrl(ext));
+      audio.preload = "auto";
+      const ok = await this.probe(audio);
+      if (ok) {
+        this.bingoCache = audio;
         return audio;
       }
     }
@@ -194,15 +306,14 @@ class BingoAudioPlayer {
     }
   }
 
-  private speakNumber(number: number, volume: number): boolean {
+  private speak(text: string, volume: number, rate = 0.95): boolean {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       return false;
     }
 
-    const letter = columnFor(number) ?? "";
-    const utterance = new SpeechSynthesisUtterance(`${letter} ${number}`);
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "pt-BR";
-    utterance.rate = 0.95;
+    utterance.rate = rate;
     utterance.volume = Math.min(1, Math.max(0, volume));
 
     const voices = window.speechSynthesis.getVoices();
@@ -213,6 +324,14 @@ class BingoAudioPlayer {
       utterance.voice = ptVoice;
     }
 
+    const finish = () => {
+      this.ttsActive = false;
+      this.notifyIdle();
+    };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+
+    this.ttsActive = true;
     window.speechSynthesis.cancel();
     window.speechSynthesis.speak(utterance);
     return true;

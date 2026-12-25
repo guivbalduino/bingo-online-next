@@ -1,5 +1,7 @@
 # Documento de melhorias — Bingo Online (sorteador local)
 
+> **Nota:** este arquivo é o roadmap histórico da primeira auditoria. O estado atual do produto está no [README](../README.md). Áudio servido: MP3 em `public/audio/`. As pastas duplicadas `audio/` e `scripts/_roberta_out/` foram removidas.
+
 **Escopo:** amadurecer o sorteador local (áudio, interface, stack, desempenho, qualidade). Multiplayer/salas/realtime ficam fora deste documento.
 
 **Data da auditoria:** dezembro de 2026  

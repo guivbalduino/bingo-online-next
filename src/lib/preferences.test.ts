@@ -40,12 +40,14 @@ describe("preferences", () => {
       volume: 0.4,
       ttsFallback: false,
       theme: "hall" as const,
+      font: "jornal" as const,
+      autoIntervalSeconds: 8,
     };
     savePreferences(prefs);
     expect(loadPreferences()).toEqual(prefs);
   });
 
-  it("clamps volume and fills missing theme", () => {
+  it("clamps volume and fills missing theme and font", () => {
     const store = mockLocalStorage();
     store.set(
       "bingoPreferences",
@@ -58,7 +60,56 @@ describe("preferences", () => {
 
     const loaded = loadPreferences();
     expect(loaded.volume).toBe(1);
-    expect(loaded.theme).toBe("felt");
+    expect(loaded.theme).toBe("contrast");
+    expect(loaded.font).toBe("festa");
+    expect(loaded.autoIntervalSeconds).toBe(5);
+  });
+
+  it("falls back to the default font when the stored value is invalid", () => {
+    const store = mockLocalStorage();
+    store.set(
+      "bingoPreferences",
+      JSON.stringify({
+        soundEnabled: true,
+        volume: 0.8,
+        ttsFallback: true,
+        theme: "hall",
+        font: "cartaz",
+      }),
+    );
+
+    expect(loadPreferences().font).toBe("festa");
+  });
+
+  it("falls back to the default theme when the stored value is invalid", () => {
+    const store = mockLocalStorage();
+    store.set(
+      "bingoPreferences",
+      JSON.stringify({
+        soundEnabled: true,
+        volume: 0.8,
+        ttsFallback: true,
+        theme: "ember",
+        font: "festa",
+      }),
+    );
+
+    expect(loadPreferences().theme).toBe("contrast");
+  });
+
+  it("clamps the automatic interval", () => {
+    const store = mockLocalStorage();
+    store.set(
+      "bingoPreferences",
+      JSON.stringify({
+        soundEnabled: true,
+        volume: 0.8,
+        ttsFallback: true,
+        autoIntervalSeconds: 90,
+      }),
+    );
+
+    expect(loadPreferences().autoIntervalSeconds).toBe(30);
   });
 
   it("falls back to defaults on corrupt JSON", () => {

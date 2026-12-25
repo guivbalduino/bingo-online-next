@@ -39,6 +39,9 @@ export function Controls({
 }: ControlsProps) {
   const drawDisabled = remainingCount === 0;
   const volumePercent = Math.round(volume * 100);
+  const drawDisabledReasonId = compact
+    ? "draw-disabled-reason-compact"
+    : "draw-disabled-reason";
 
   return (
     <div className={`flex flex-col ${compact ? "gap-2.5" : "gap-4"}`}>
@@ -102,7 +105,7 @@ export function Controls({
           onClick={onDraw}
           disabled={drawDisabled}
           aria-disabled={drawDisabled}
-          aria-describedby={drawDisabled && drawDisabledReason ? "draw-disabled-reason" : undefined}
+          aria-describedby={drawDisabled && drawDisabledReason ? drawDisabledReasonId : undefined}
           className="bingo-btn bingo-btn-primary px-4 py-3.5 text-lg tracking-wide"
         >
           Sortear
@@ -141,7 +144,7 @@ export function Controls({
       )}
 
       {drawDisabled && drawDisabledReason && (
-        <p id="draw-disabled-reason" className="text-sm text-[var(--ink-soft)]">
+        <p id={drawDisabledReasonId} className="text-sm text-[var(--ink-soft)]">
           {drawDisabledReason}
         </p>
       )}
@@ -164,19 +167,49 @@ export function Controls({
       )}
 
       {compact && (
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onUndo}
-            disabled={!canUndo}
-            className="bingo-btn bingo-btn-ghost px-3 py-2 text-sm"
-          >
-            Desfazer
-          </button>
-          <p className="flex items-center justify-center text-center text-xs text-[var(--ink-soft)]">
-            Restantes {remainingCount}
-          </p>
-        </div>
+        <>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={onUndo}
+              disabled={!canUndo}
+              className="bingo-btn bingo-btn-ghost px-3 py-2 text-sm"
+            >
+              Desfazer
+            </button>
+            <p className="flex items-center justify-center text-center text-xs text-[var(--ink-soft)]">
+              Restantes {remainingCount}
+            </p>
+          </div>
+
+          <label className={`block ${soundEnabled ? "" : "opacity-45"}`}>
+            <div className="mb-1 flex items-center justify-between text-xs text-[var(--ink-soft)]">
+              <span>Volume</span>
+              <span className="tabular-nums">{volumePercent}%</span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={volumePercent}
+              disabled={!soundEnabled}
+              onChange={(event) => onVolumeChange(Number(event.target.value) / 100)}
+              className="h-2 w-full cursor-pointer appearance-none rounded-full bg-[var(--line)] accent-[var(--call)] disabled:cursor-not-allowed"
+              aria-label="Volume do áudio"
+            />
+          </label>
+
+          <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--ink-soft)]">
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--call)]"
+              checked={ttsFallback}
+              onChange={onToggleTts}
+            />
+            Fallback por voz do sistema
+          </label>
+        </>
       )}
     </div>
   );

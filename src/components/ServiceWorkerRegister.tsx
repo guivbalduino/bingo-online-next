@@ -8,9 +8,11 @@ export function ServiceWorkerRegister() {
     if (!("serviceWorker" in navigator)) return;
 
     const register = () => {
-      void navigator.serviceWorker.register("/sw.js").catch((error) => {
-        console.error("Falha ao registrar service worker:", error);
-      });
+      void navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .catch((error) => {
+          console.error("Falha ao registrar service worker:", error);
+        });
     };
 
     if (document.readyState === "complete") {

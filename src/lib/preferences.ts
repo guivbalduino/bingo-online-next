@@ -1,4 +1,14 @@
-import { DEFAULT_VOLUME } from "./config";
+import {
+  DEFAULT_AUTO_INTERVAL_SECONDS,
+  DEFAULT_VOLUME,
+  clampAutoIntervalSeconds,
+} from "./config";
+import {
+  applyFont,
+  BingoFontId,
+  DEFAULT_FONT,
+  isFontId,
+} from "./fonts";
 import {
   applyTheme,
   BingoThemeId,
@@ -11,6 +21,8 @@ export interface BingoPreferences {
   volume: number;
   ttsFallback: boolean;
   theme: BingoThemeId;
+  font: BingoFontId;
+  autoIntervalSeconds: number;
 }
 
 const PREFS_KEY = "bingoPreferences";
@@ -21,6 +33,8 @@ export function createDefaultPreferences(): BingoPreferences {
     volume: DEFAULT_VOLUME,
     ttsFallback: true,
     theme: DEFAULT_THEME,
+    font: DEFAULT_FONT,
+    autoIntervalSeconds: DEFAULT_AUTO_INTERVAL_SECONDS,
   };
 }
 
@@ -42,6 +56,11 @@ function parsePreferences(value: unknown): BingoPreferences | null {
     volume: clampVolume(candidate.volume),
     ttsFallback: candidate.ttsFallback,
     theme: isThemeId(candidate.theme) ? candidate.theme : DEFAULT_THEME,
+    font: isFontId(candidate.font) ? candidate.font : DEFAULT_FONT,
+    autoIntervalSeconds:
+      typeof candidate.autoIntervalSeconds === "number"
+        ? clampAutoIntervalSeconds(candidate.autoIntervalSeconds)
+        : DEFAULT_AUTO_INTERVAL_SECONDS,
   };
 }
 
@@ -67,6 +86,8 @@ export function savePreferences(prefs: BingoPreferences): void {
         ...prefs,
         volume: clampVolume(prefs.volume),
         theme: isThemeId(prefs.theme) ? prefs.theme : DEFAULT_THEME,
+        font: isFontId(prefs.font) ? prefs.font : DEFAULT_FONT,
+        autoIntervalSeconds: clampAutoIntervalSeconds(prefs.autoIntervalSeconds),
       }),
     );
   } catch (error) {
@@ -76,4 +97,8 @@ export function savePreferences(prefs: BingoPreferences): void {
 
 export function syncThemeFromPreferences(theme: BingoThemeId): void {
   applyTheme(isThemeId(theme) ? theme : DEFAULT_THEME);
+}
+
+export function syncFontFromPreferences(font: BingoFontId): void {
+  applyFont(isFontId(font) ? font : DEFAULT_FONT);
 }

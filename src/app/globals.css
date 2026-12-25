@@ -1,6 +1,42 @@
 @import "tailwindcss";
 
 :root,
+html[data-theme="contrast"] {
+  /* Noite — azul-noite com ouro suave */
+  --felt-deep: #070b14;
+  --felt: #0e1524;
+  --felt-mid: #182338;
+  --shell-glow: #3a5680;
+  --shell-end: #05070e;
+  --panel: color-mix(in srgb, #111827 90%, #000);
+  --ink: #eef3f8;
+  --ink-soft: #9eb0c6;
+  --line: color-mix(in srgb, #eef3f8 16%, transparent);
+  --call: #e8c56a;
+  --call-deep: #c9a23a;
+  --call-ink: #121820;
+  --call-shine: #fff4cf;
+  --call-ball-top: #f2d789;
+  --danger: #e07a7a;
+  --danger-ink: #f5c8c8;
+  --ok: #6fbe9a;
+  --ball-idle: color-mix(in srgb, #eef3f8 9%, transparent);
+  --ball-idle-border: color-mix(in srgb, #eef3f8 18%, transparent);
+  --ball-drawn-top: #f2d789;
+  --ball-drawn-ink: #121820;
+  --hover-fill: color-mix(in srgb, var(--ink) 9%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 6%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 28%, transparent);
+  --overlay: color-mix(in srgb, #04060c 76%, transparent);
+  --stat-fill: color-mix(in srgb, #000 24%, transparent);
+  --toast-error-bg: color-mix(in srgb, #2a1218 92%, transparent);
+  --toast-error-ink: #f5d0d0;
+  --noise-opacity: 0.04;
+  --background: var(--felt-deep);
+  --foreground: var(--ink);
+  color-scheme: dark;
+}
+
 html[data-theme="felt"] {
   /* Feltro — mesa verde */
   --felt-deep: #071a15;
@@ -73,40 +109,141 @@ html[data-theme="hall"] {
   color-scheme: dark;
 }
 
-html[data-theme="contrast"] {
-  /* Noite — azul-noite com ouro suave */
-  --felt-deep: #070b14;
-  --felt: #0e1524;
-  --felt-mid: #182338;
-  --shell-glow: #3a5680;
-  --shell-end: #05070e;
-  --panel: color-mix(in srgb, #111827 90%, #000);
-  --ink: #eef3f8;
-  --ink-soft: #9eb0c6;
-  --line: color-mix(in srgb, #eef3f8 16%, transparent);
-  --call: #e8c56a;
-  --call-deep: #c9a23a;
-  --call-ink: #121820;
-  --call-shine: #fff4cf;
-  --call-ball-top: #f2d789;
-  --danger: #e07a7a;
-  --danger-ink: #f5c8c8;
-  --ok: #6fbe9a;
-  --ball-idle: color-mix(in srgb, #eef3f8 9%, transparent);
-  --ball-idle-border: color-mix(in srgb, #eef3f8 18%, transparent);
-  --ball-drawn-top: #f2d789;
-  --ball-drawn-ink: #121820;
-  --hover-fill: color-mix(in srgb, var(--ink) 9%, transparent);
-  --hover-fill-soft: color-mix(in srgb, var(--ink) 6%, transparent);
-  --hover-line: color-mix(in srgb, var(--ink) 28%, transparent);
-  --overlay: color-mix(in srgb, #04060c 76%, transparent);
-  --stat-fill: color-mix(in srgb, #000 24%, transparent);
-  --toast-error-bg: color-mix(in srgb, #2a1218 92%, transparent);
-  --toast-error-ink: #f5d0d0;
-  --noise-opacity: 0.04;
+html[data-theme="paper"] {
+  /* Papel — cartela clara */
+  --felt-deep: #f3eee4;
+  --felt: #e7e0d2;
+  --felt-mid: #d8cfbe;
+  --shell-glow: #c9b89a;
+  --shell-end: #f7f3eb;
+  --panel: color-mix(in srgb, #fffaf3 92%, #d8cfbe);
+  --ink: #1f1a14;
+  --ink-soft: #5e564b;
+  --line: color-mix(in srgb, #1f1a14 14%, transparent);
+  --call: #b45309;
+  --call-deep: #9a3412;
+  --call-ink: #fff8ef;
+  --call-shine: #fff4e0;
+  --call-ball-top: #d97706;
+  --danger: #b42318;
+  --danger-ink: #8f1d16;
+  --ok: #2f6f4e;
+  --ball-idle: color-mix(in srgb, #1f1a14 7%, transparent);
+  --ball-idle-border: color-mix(in srgb, #1f1a14 16%, transparent);
+  --ball-drawn-top: #d97706;
+  --ball-drawn-ink: #fff8ef;
+  --hover-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 24%, transparent);
+  --overlay: color-mix(in srgb, #1f1a14 42%, transparent);
+  --stat-fill: color-mix(in srgb, #1f1a14 6%, transparent);
+  --toast-error-bg: color-mix(in srgb, #fde8e6 94%, transparent);
+  --toast-error-ink: #8f1d16;
+  --noise-opacity: 0.03;
   --background: var(--felt-deep);
   --foreground: var(--ink);
-  color-scheme: dark;
+  color-scheme: light;
+}
+
+html[data-theme="sky"] {
+  /* Céu — azul claro */
+  --felt-deep: #e7f1f8;
+  --felt: #d3e5f2;
+  --felt-mid: #b7d3e6;
+  --shell-glow: #7aa7c7;
+  --shell-end: #f4f8fb;
+  --panel: color-mix(in srgb, #f7fbfe 92%, #b7d3e6);
+  --ink: #14202b;
+  --ink-soft: #4d6274;
+  --line: color-mix(in srgb, #14202b 14%, transparent);
+  --call: #1d6fa5;
+  --call-deep: #155a86;
+  --call-ink: #f4fbff;
+  --call-shine: #e7f5ff;
+  --call-ball-top: #3b8fc4;
+  --danger: #b42318;
+  --danger-ink: #8f1d16;
+  --ok: #2f6f4e;
+  --ball-idle: color-mix(in srgb, #14202b 7%, transparent);
+  --ball-idle-border: color-mix(in srgb, #14202b 16%, transparent);
+  --ball-drawn-top: #3b8fc4;
+  --ball-drawn-ink: #f4fbff;
+  --hover-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 24%, transparent);
+  --overlay: color-mix(in srgb, #14202b 42%, transparent);
+  --stat-fill: color-mix(in srgb, #14202b 6%, transparent);
+  --toast-error-bg: color-mix(in srgb, #fde8e6 94%, transparent);
+  --toast-error-ink: #8f1d16;
+  --noise-opacity: 0.03;
+  --background: var(--felt-deep);
+  --foreground: var(--ink);
+  color-scheme: light;
+}
+
+html[data-theme="mint"] {
+  /* Hortelã — verde claro */
+  --felt-deep: #e7f2ea;
+  --felt: #d3e6d8;
+  --felt-mid: #b7d4c0;
+  --shell-glow: #6aa382;
+  --shell-end: #f3f8f4;
+  --panel: color-mix(in srgb, #f6fbf7 92%, #b7d4c0);
+  --ink: #14241a;
+  --ink-soft: #4d6756;
+  --line: color-mix(in srgb, #14241a 14%, transparent);
+  --call: #2f7d4a;
+  --call-deep: #24633a;
+  --call-ink: #f4fbf6;
+  --call-shine: #e8f8ee;
+  --call-ball-top: #4c9a66;
+  --danger: #b42318;
+  --danger-ink: #8f1d16;
+  --ok: #24633a;
+  --ball-idle: color-mix(in srgb, #14241a 7%, transparent);
+  --ball-idle-border: color-mix(in srgb, #14241a 16%, transparent);
+  --ball-drawn-top: #4c9a66;
+  --ball-drawn-ink: #f4fbf6;
+  --hover-fill: color-mix(in srgb, var(--ink) 8%, transparent);
+  --hover-fill-soft: color-mix(in srgb, var(--ink) 5%, transparent);
+  --hover-line: color-mix(in srgb, var(--ink) 24%, transparent);
+  --overlay: color-mix(in srgb, #14241a 42%, transparent);
+  --stat-fill: color-mix(in srgb, #14241a 6%, transparent);
+  --toast-error-bg: color-mix(in srgb, #fde8e6 94%, transparent);
+  --toast-error-ink: #8f1d16;
+  --noise-opacity: 0.03;
+  --background: var(--felt-deep);
+  --foreground: var(--ink);
+  color-scheme: light;
+}
+
+:root,
+html[data-font="festa"] {
+  --font-display: var(--font-fredoka);
+  --font-body: var(--font-nunito);
+  --display-tracking: 0.02em;
+  --display-weight: 600;
+}
+
+html[data-font="jornal"] {
+  --font-display: var(--font-playfair);
+  --font-body: var(--font-literata);
+  --display-tracking: 0.01em;
+  --display-weight: 700;
+}
+
+html[data-font="placar"] {
+  --font-display: var(--font-plex-mono);
+  --font-body: var(--font-plex-sans);
+  --display-tracking: 0.02em;
+  --display-weight: 600;
+}
+
+html[data-font="urbana"] {
+  --font-display: var(--font-syne);
+  --font-body: var(--font-outfit);
+  --display-tracking: 0.01em;
+  --display-weight: 700;
 }
 
 @theme inline {
@@ -144,7 +281,8 @@ body {
 
 .font-display {
   font-family: var(--font-display), var(--font-body), sans-serif;
-  letter-spacing: 0.04em;
+  font-weight: var(--display-weight, 400);
+  letter-spacing: var(--display-tracking, 0.04em);
 }
 
 .bingo-panel {
@@ -175,6 +313,14 @@ body {
 .bingo-btn:disabled {
   cursor: not-allowed;
   opacity: 0.45;
+}
+
+.bingo-btn:focus-visible,
+.bingo-shell a:focus-visible,
+.bingo-shell input:focus-visible,
+.bingo-shell button:focus-visible {
+  outline: 2px solid var(--call);
+  outline-offset: 3px;
 }
 
 .bingo-btn-primary {
@@ -300,6 +446,41 @@ body {
   box-shadow: inset 0 0 0 2px #e8c56a;
 }
 
+.theme-swatch[data-swatch="paper"] {
+  --swatch: #f3eee4;
+  box-shadow: inset 0 0 0 2px #b45309;
+}
+
+.theme-swatch[data-swatch="sky"] {
+  --swatch: #d3e5f2;
+  box-shadow: inset 0 0 0 2px #1d6fa5;
+}
+
+.theme-swatch[data-swatch="mint"] {
+  --swatch: #d3e6d8;
+  box-shadow: inset 0 0 0 2px #2f7d4a;
+}
+
+.font-preview[data-preview="festa"] {
+  font-family: var(--font-fredoka), sans-serif;
+  font-weight: 600;
+}
+
+.font-preview[data-preview="jornal"] {
+  font-family: var(--font-playfair), serif;
+  font-weight: 700;
+}
+
+.font-preview[data-preview="placar"] {
+  font-family: var(--font-plex-mono), monospace;
+  font-weight: 600;
+}
+
+.font-preview[data-preview="urbana"] {
+  font-family: var(--font-syne), sans-serif;
+  font-weight: 700;
+}
+
 .presentation-shell {
   background:
     radial-gradient(900px 500px at 20% -10%, color-mix(in srgb, var(--call) 18%, transparent), transparent 55%),
@@ -307,8 +488,84 @@ body {
     linear-gradient(160deg, var(--felt) 0%, var(--felt-deep) 55%, var(--shell-end) 100%);
 }
 
+.presentation-ball-wrap {
+  container-type: size;
+  display: grid;
+  width: 100%;
+  min-height: 12rem;
+  flex: 1;
+  place-items: center;
+}
+
 .presentation-ball {
-  width: min(88vmin, 42rem);
+  width: min(100cqw, 100cqh, 42rem);
+  container-type: size;
+}
+
+.presentation-call-empty {
+  font-size: 32cqh;
+}
+
+.presentation-call-letter {
+  font-size: 16cqh;
+}
+
+.presentation-call-number {
+  font-size: 42cqh;
+}
+
+.presentation-card {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: auto repeat(15, minmax(0, 1fr));
+  gap: 0.18rem;
+  max-height: min(52vh, 28rem);
+}
+
+.presentation-card-head,
+.presentation-card-cell {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.presentation-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 1.35rem;
+}
+
+.presentation-card-cell {
+  height: auto;
+  min-height: 1.2rem;
+  font-size: clamp(0.58rem, 1.35vmin, 0.82rem);
+}
+
+.presentation-recent-ball {
+  width: clamp(3.8rem, 11vmin, 6.2rem);
+}
+
+@media (min-width: 1024px) {
+  .presentation-ball {
+    width: min(100cqw, 100cqh, 44rem);
+  }
+
+  .presentation-card {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+    gap: 0.22rem;
+  }
+
+  .presentation-card-head {
+    min-height: 1.7rem;
+  }
+
+  .presentation-card-cell {
+    min-height: 0;
+    font-size: clamp(0.68rem, 1.45vh, 0.95rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

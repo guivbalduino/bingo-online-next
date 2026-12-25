@@ -14,7 +14,7 @@ export function AudioToast({ message, tone = "error", onDismiss }: AudioToastPro
 
   return (
     <div
-      className={`fixed bottom-24 left-1/2 z-40 w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-xl backdrop-blur lg:bottom-6 ${styles}`}
+      className={`fixed bottom-[18.5rem] left-1/2 z-40 w-[min(92vw,28rem)] -translate-x-1/2 rounded-xl border px-4 py-3 text-sm shadow-xl backdrop-blur lg:bottom-6 ${styles}`}
       role={tone === "error" ? "alert" : "status"}
     >
       <div className="flex items-start justify-between gap-3">

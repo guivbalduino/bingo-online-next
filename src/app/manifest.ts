@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Sorteador local de bingo clássico (1–75). Sorteie, marque a grade e anuncie os números no dispositivo.",
     start_url: "/",
     display: "standalone",
-    background_color: "#071a15",
-    theme_color: "#0f3329",
+    background_color: "#070b14",
+    theme_color: "#0e1524",
     lang: "pt-BR",
     orientation: "any",
     icons: [
