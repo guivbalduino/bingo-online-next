@@ -2,9 +2,15 @@
 
 import { useEffect } from "react";
 
+function isDesktopApp(): boolean {
+  if (typeof window === "undefined") return false;
+  return "__TAURI_INTERNALS__" in window || "__TAURI__" in window;
+}
+
 export function ServiceWorkerRegister() {
   useEffect(() => {
     if (process.env.NODE_ENV !== "production") return;
+    if (isDesktopApp()) return;
     if (!("serviceWorker" in navigator)) return;
 
     const register = () => {

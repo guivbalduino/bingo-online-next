@@ -1,0 +1,50 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Bingo",
+  "version": "0.1.0",
+  "identifier": "app.bingo.sorteador",
+  "build": {
+    "frontendDist": "../out",
+    "devUrl": "http://localhost:3000",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run desktop:web"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Bingo — Sorteador",
+        "width": 1280,
+        "height": 840,
+        "minWidth": 960,
+        "minHeight": 680,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "category": "Utility",
+    "shortDescription": "Sorteador local de bingo clássico (1–75).",
+    "longDescription": "Sorteador de bingo para uso em um único aparelho. Sorteia sem repetição, marca a grade e anuncia os números.",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": ["PortugueseBR", "English"],
+        "installMode": "currentUser"
+      }
+    }
+  }
+}

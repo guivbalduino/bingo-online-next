@@ -13,7 +13,11 @@
     "check:audio": "node scripts/check-audio.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "audio:mp3": "node scripts/convert-audio-to-mp3.mjs",
-    "audio:mp3:replace": "node scripts/convert-audio-to-mp3.mjs --remove-wav"
+    "audio:mp3:replace": "node scripts/convert-audio-to-mp3.mjs --remove-wav",
+    "tauri": "tauri",
+    "desktop:dev": "tauri dev",
+    "desktop:web": "node scripts/desktop-web-build.mjs",
+    "desktop:build": "tauri build"
   },
   "dependencies": {
     "next": "16.1.1",
@@ -22,6 +26,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@tauri-apps/cli": "^2.13.1",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

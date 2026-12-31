@@ -23,6 +23,8 @@ Outros comandos:
 | `npm run typecheck` | TypeScript |
 | `npm test` | Testes unitários |
 | `npm run check:audio` | Confere os MP3 em `public/audio/` |
+| `npm run desktop:dev` | Abre a janela desktop em desenvolvimento |
+| `npm run desktop:build` | Gera o instalador Windows da versão desktop |
 
 ## O que o app faz
 
@@ -75,6 +77,30 @@ No automático, Espaço interrompe o sorteio.
 No celular, Sortear, volume e fallback ficam na barra inferior. Para instalar, use o menu do navegador (“Adicionar à tela inicial” / “Instalar app”) depois de abrir a versão de produção.
 
 O service worker só registra em produção (`npm run build` + `npm start`). Em desenvolvimento ele fica desligado.
+
+## Versão desktop
+
+A mesma aplicação pode ser empacotada com [Tauri](https://v2.tauri.app/). O instalador usa o WebView do Windows (Edge WebView2) e embute o sorteador, os áudios e as fontes.
+
+Para desenvolver ou gerar o instalador, a máquina precisa de:
+
+- Node.js
+- [Rust](https://www.rust-lang.org/tools/install) com o toolchain MSVC
+- Microsoft C++ Build Tools
+- WebView2 (já incluso no Windows 10/11 atualizado)
+
+```bash
+npm install
+npm run desktop:dev
+```
+
+`npm run desktop:dev` sobe o Next.js e abre a janela do Bingo. Para gerar o instalador:
+
+```bash
+npm run desktop:build
+```
+
+O instalador `.exe` sai em `src-tauri/target/release/bundle/nsis/`. A versão web continua em `npm run build` e `npm start`. O build desktop gera os arquivos estáticos em `out/` e preserva o `.next` da versão web. Na janela desktop o service worker da PWA fica desligado, porque os arquivos já vão no pacote.
 
 ## Deploy
 
