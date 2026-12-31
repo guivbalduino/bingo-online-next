@@ -115,3 +115,7 @@ npm test
 npm run check:audio
 npm run build
 ```
+
+## Licença
+
+Este projeto está sob a licença [MIT](LICENSE). Copyright (c) 2025-2026 Guilherme Vilar Balduino.
